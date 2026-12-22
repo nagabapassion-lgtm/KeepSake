@@ -55,7 +55,7 @@ export function createEmptyPayload(): WrappedPayload {
     friendName: '',
     meNickname: 'Me',
     friendNickname: 'friend',
-    theme: 'editorial',
+    theme: 'aurora',
     stats: null,
     cardOverrides: {},
     annotations: [],

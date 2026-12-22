@@ -34,6 +34,22 @@ create table if not exists public.replies (
 
 create index if not exists replies_wrapped_id_idx on public.replies (wrapped_id);
 
+-- Raw chat sources uploaded by owners. NOT exposed through any public RPC —
+-- row level security keeps them strictly owner-only. One row per wrapped
+-- (unique wrapped_id): re-importing replaces the stored source.
+create table if not exists public.chat_uploads (
+  id         uuid primary key default gen_random_uuid(),
+  wrapped_id uuid not null unique,
+  owner_id   uuid not null references auth.users (id) on delete cascade,
+  filename   text not null default '',
+  content    text not null,
+  messages   integer not null default 0,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists chat_uploads_owner_idx on public.chat_uploads (owner_id);
+
 -- ----------------------------------------------------------------------------
 -- updated_at trigger
 -- ----------------------------------------------------------------------------
@@ -60,12 +76,15 @@ create trigger wrappeds_touch
 
 alter table public.wrappeds enable row level security;
 alter table public.replies enable row level security;
+alter table public.chat_uploads enable row level security;
 
 grant usage on schema public to anon, authenticated;
 grant select, insert, update, delete on table public.wrappeds to authenticated;
 grant select, delete on table public.replies to authenticated;
+grant select, insert, update, delete on table public.chat_uploads to authenticated;
 revoke all on table public.wrappeds from anon;
 revoke all on table public.replies from anon;
+revoke all on table public.chat_uploads from anon;
 
 drop policy if exists "owner_all_wrappeds" on public.wrappeds;
 create policy "owner_all_wrappeds"
@@ -98,6 +117,14 @@ create policy "owner_delete_replies"
       where w.id = replies.wrapped_id and w.owner_id = auth.uid()
     )
   );
+
+drop policy if exists "owner_all_chat_uploads" on public.chat_uploads;
+create policy "owner_all_chat_uploads"
+  on public.chat_uploads
+  for all
+  to authenticated
+  using (auth.uid() = owner_id)
+  with check (auth.uid() = owner_id);
 
 -- NOTE: no INSERT policy on replies — inserts happen exclusively through the
 -- SECURITY DEFINER RPC below, which validates slug + passcode first.
@@ -170,7 +197,7 @@ begin
 end;
 $$;
 
--- 3) submit_wrapped_reply: friend writes a short Christmas reply back.
+-- 3) submit_wrapped_reply: friend writes a short New Year reply back.
 create or replace function public.submit_wrapped_reply(
   p_slug text,
   p_message text,

@@ -27,7 +27,7 @@ export default function ReplyBox({ onSubmit }: { onSubmit: (message: string) => 
         <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--wv-accent)] text-[var(--wv-bg)]">
           <Heart className="h-5 w-5" />
         </span>
-        <p className="text-sm font-semibold text-[var(--wv-fg)]">Sent — merry Christmas.</p>
+        <p className="text-sm font-semibold text-[var(--wv-fg)]">Sent — happy New Year.</p>
         <p className="font-mono text-[10px] text-[var(--wv-muted)]">your words, delivered to the vault</p>
       </div>
     )

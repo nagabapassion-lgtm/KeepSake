@@ -85,8 +85,8 @@ const INJECTED_QUOTES: Array<{ date: string; time: string; sender: string; text:
   { date: '2026-06-20', time: '22:41', sender: SAMPLE_FRIEND, text: 'ok Lisbon was the best decision we have EVER made, already planning the return trip', laughter: true },
   { date: '2026-09-12', time: '23:58', sender: SAMPLE_ME, text: 'the encore was INSANE, my ears are still ringing and I have zero regrets', laughter: true },
   { date: '2026-11-27', time: '03:12', sender: SAMPLE_FRIEND, text: 'why are we both awake at 3am again... this is becoming an actual problem' },
-  { date: '2026-12-24', time: '21:30', sender: SAMPLE_FRIEND, text: 'Merry Christmas Eve to my favourite person on this entire planet!!', laughter: true },
-  { date: '2026-12-25', time: '10:04', sender: SAMPLE_ME, text: 'Merry Christmas Maya!! open your wrapped already, I have been holding this in for WEEKS', laughter: true },
+  { date: '2026-12-30', time: '21:30', sender: SAMPLE_FRIEND, text: 'New Year Eve prep squad assemble!! to my favourite person on this entire planet', laughter: true },
+  { date: '2026-12-31', time: '10:04', sender: SAMPLE_ME, text: 'Happy almost-New-Year Maya!! open your wrapped already, I have been holding this in for WEEKS', laughter: true },
 ]
 
 const MULTILINE_SENDERS: Array<{ sender: string; first: string; cont: string[] }> = [
@@ -112,12 +112,12 @@ const SPIKES: Record<string, number> = {
   '2026-06-20': 26, // Lisbon
   '2026-09-12': 24, // concert
   '2026-11-27': 20, // 3am summit
-  '2026-12-24': 22, // christmas eve
-  '2026-12-25': 26, // christmas
+  '2026-12-30': 22, // new year prep
+  '2026-12-31': 26, // new year finale
 }
 
 const START = new Date(2026, 0, 8)
-const END = new Date(2026, 11, 26)
+const END = new Date(2026, 11, 31)
 
 function isoOf(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
@@ -345,8 +345,8 @@ const DEMO_QUIZ_NOTES: Record<string, string> = {
   '2026-06-20': 'from the hostel bunk, clearly emotional',
   '2026-09-12': 'ears genuinely ringing',
   '2026-11-27': 'the 3am parliament in session',
-  '2026-12-24': 'one minute after midnight, obviously',
-  '2026-12-25': 'the man waited WEEKS to send this',
+  '2026-12-30': 'the countdown has officially started',
+  '2026-12-31': 'the man waited WEEKS to send this',
   '2026-02-08': 'the smoothie debt stands at exactly one',
 }
 
@@ -360,7 +360,7 @@ export function buildDemoWrapped(): WrappedRecord {
     { date: '2026-06-20', title: 'Lisbon, day one', caption: 'The pastel shops. The hills. The wrong bus.', photoUrl: annotationPhoto() },
     { date: '2026-09-12', title: 'The concert', caption: 'Ears ringing, hearts full.' },
     { date: '2026-11-27', title: 'The 3am summit', caption: 'Puffins, taxes, the meaning of time.' },
-    { date: '2026-12-25', title: 'Christmas', caption: 'You opened this. That\'s the point.' },
+    { date: '2026-12-31', title: 'New Year\'s Eve', caption: 'You opened this. That\'s the point.' },
   ]
 
   const quiz = buildQuiz(parsed).map((q) => ({ ...q, note: DEMO_QUIZ_NOTES[q.date ?? ''] }))
@@ -370,7 +370,7 @@ export function buildDemoWrapped(): WrappedRecord {
     `I exported our chat in November and then I exported it again in December, because the numbers kept surprising me and I wanted to be sure. ${stats.totalMessages.toLocaleString('en-US')} messages, one year. A ${stats.longestStreakDays}-day streak. Peak hour ${String(stats.peakHour).padStart(2, '0')}:00, which we both know is code for "neither of us sleeps properly".`,
     `Somewhere in there is the 3am summit about puffins and taxes. Somewhere is Lisbon, where we got on the wrong bus twice and decided that was the plan all along. And somewhere is every single "did you eat today" you sent me, which I did not always deserve and always needed.`,
     `I won't say you're the best thing about this year, because that phrase is bigger than one letter. But I will say: the heatmap is green because of you, and so is everything else.`,
-    `Merry Christmas, Maya. Same time next year. Bring the smoothie.`,
+    `Happy New Year, Maya. Same time next year. Bring the smoothie.`,
     `— Alex`,
   ].join('\n\n')
 

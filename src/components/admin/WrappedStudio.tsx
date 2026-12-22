@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { BarChart3, CalendarHeart, ChevronLeft, FileUp, ImageIcon, ListChecks, LoaderCircle, Send } from 'lucide-react'
+import { BarChart3, CalendarHeart, ChevronLeft, FileUp, ImageIcon, ListChecks, LoaderCircle, Save, Send } from 'lucide-react'
 import { useRepo } from '../../lib/repository'
 import { useToast } from '../shared/Toast'
 import { createEmptyPayload, mapParsedStats } from '../../lib/statsMap'
@@ -95,13 +95,7 @@ export default function WrappedStudio() {
   }, [])
 
   const updateRecord = useCallback((patch: Partial<WrappedRecord>) => {
-    setRecord((rec) => {
-      const next = { ...rec, ...patch }
-      if (patch.slug !== undefined || patch.status !== undefined) {
-        return next
-      }
-      return next
-    })
+    setRecord((rec) => ({ ...rec, ...patch }))
     setDirty(true)
   }, [])
 
@@ -184,7 +178,7 @@ export default function WrappedStudio() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-32 text-neutral-400">
+      <div className="flex items-center justify-center py-32 text-slate-400">
         <LoaderCircle className="h-6 w-6 animate-spin" />
       </div>
     )
@@ -193,16 +187,16 @@ export default function WrappedStudio() {
   return (
     <div>
       {/* header */}
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <Link to="/admin" className="flex h-8 w-8 items-center justify-center rounded-full border border-neutral-200 text-neutral-500 no-underline">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <Link to="/admin" className="wv-btn-ghost flex h-8 w-8 flex-none items-center justify-center rounded-full">
             <ChevronLeft className="h-4 w-4" />
           </Link>
-          <div>
-            <h1 className="text-lg font-semibold tracking-tight text-neutral-900">
+          <div className="min-w-0">
+            <h1 className="truncate text-lg font-semibold tracking-tight text-slate-900">
               {record.payload.friendName || 'New wrapped'}
             </h1>
-            <p className="font-mono text-[10px] text-neutral-400">
+            <p className="font-mono text-[10px] text-slate-400">
               {dirty ? 'unsaved changes' : 'saved'} · {record.status}
             </p>
           </div>
@@ -210,16 +204,17 @@ export default function WrappedStudio() {
         <button
           onClick={save}
           disabled={saving}
-          className="flex h-9 items-center gap-2 rounded-full bg-neutral-900 px-5 text-xs font-semibold text-white disabled:opacity-50"
+          className="wv-btn-primary flex h-9 items-center gap-2 rounded-full px-5 text-xs font-semibold disabled:opacity-50"
         >
-          {saving ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : null}
+          {saving ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
           Save
         </button>
       </div>
 
-      <div className="mt-6 grid gap-8 xl:grid-cols-[1fr_400px]">
+      {/* editor + live phone preview (preview stacks below on small screens) */}
+      <div className="mt-6 grid items-start gap-8 lg:grid-cols-[1fr_400px]">
         {/* left: tabs */}
-        <div>
+        <div className="min-w-0">
           <div className="wv-scroll flex gap-1.5 overflow-x-auto pb-1">
             {TABS.map((t, i) => {
               const Icon = t.icon
@@ -229,7 +224,9 @@ export default function WrappedStudio() {
                   onClick={() => setTab(t.id)}
                   className={
                     'flex h-9 flex-none items-center gap-2 rounded-full px-4 text-xs font-medium transition-colors ' +
-                    (tab === t.id ? 'bg-neutral-900 text-white' : 'border border-neutral-200 bg-white text-neutral-500 hover:border-neutral-400')
+                    (tab === t.id
+                      ? 'bg-[linear-gradient(135deg,#2563eb,#1d4ed8)] text-white shadow-[0_8px_18px_-10px_rgba(29,78,216,0.8)]'
+                      : 'wv-btn-ghost text-slate-500')
                   }
                 >
                   <span className="font-mono text-[9px] opacity-60">{i + 1}</span>
@@ -241,7 +238,9 @@ export default function WrappedStudio() {
           </div>
 
           <div className="mt-4">
-            {tab === 'import' ? <ChatImportTab onApplied={applyParsed} hasStats={!!record.payload.stats} /> : null}
+            {tab === 'import' ? (
+              <ChatImportTab recordId={record.id} onApplied={applyParsed} hasStats={!!record.payload.stats} />
+            ) : null}
             {tab === 'stats' ? <StatsTab payload={record.payload} update={updatePayload} /> : null}
             {tab === 'grid' ? <HeatmapAnnotatorTab payload={record.payload} update={updatePayload} repo={repo} /> : null}
             {tab === 'quiz' ? (
@@ -268,10 +267,8 @@ export default function WrappedStudio() {
           </div>
         </div>
 
-        {/* right: live phone preview */}
-        <div className="hidden xl:block">
-          <PhonePreview record={previewRecord} />
-        </div>
+        {/* right: live phone preview — always rendered, sticky on large screens */}
+        <PhonePreview record={previewRecord} />
       </div>
     </div>
   )

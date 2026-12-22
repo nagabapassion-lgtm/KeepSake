@@ -110,9 +110,46 @@ export default function DashboardList() {
     }
   }
 
+  function ActionRow({ rec }: { rec: WrappedRecord }) {
+    return (
+      <>
+        <Link to={`/admin/edit/${rec.id}`} title="Edit" className="rounded-lg p-2 text-slate-400 hover:bg-blue-50 hover:text-blue-700">
+          <Pencil className="h-4 w-4" />
+        </Link>
+        <a href={`/w/${rec.slug}`} target="_blank" rel="noreferrer" title="Preview" className="rounded-lg p-2 text-slate-400 hover:bg-blue-50 hover:text-blue-700">
+          <Eye className="h-4 w-4" />
+        </a>
+        <button
+          title="Copy share link"
+          onClick={async () => (await copyText(shareLink(rec.slug))) && toast('Share link copied')}
+          className="rounded-lg p-2 text-slate-400 hover:bg-blue-50 hover:text-blue-700"
+        >
+          <Link2 className="h-4 w-4" />
+        </button>
+        <button
+          title={rec.status === 'published' ? 'Move to draft' : 'Publish'}
+          onClick={() => togglePublish(rec)}
+          className={'rounded-lg p-2 hover:bg-blue-50 ' + (rec.status === 'published' ? 'text-emerald-500 hover:text-emerald-700' : 'text-slate-400 hover:text-blue-700')}
+        >
+          <Power className="h-4 w-4" />
+        </button>
+        <button
+          title="Export JSON backup"
+          onClick={() => downloadJson(`${rec.slug}-backup.json`, rec)}
+          className="rounded-lg p-2 text-slate-400 hover:bg-blue-50 hover:text-blue-700"
+        >
+          <Download className="h-4 w-4" />
+        </button>
+        <button title="Delete" onClick={() => setDeleting(rec)} className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600">
+          <Trash2 className="h-4 w-4" />
+        </button>
+      </>
+    )
+  }
+
   if (records === null && loading) {
     return (
-      <div className="flex items-center justify-center py-24 text-neutral-400">
+      <div className="flex items-center justify-center py-24 text-slate-400">
         <LoaderCircle className="h-5 w-5 animate-spin" />
       </div>
     )
@@ -126,7 +163,7 @@ export default function DashboardList() {
         <button
           type="button"
           onClick={() => void reload()}
-          className="mt-5 h-9 rounded-full bg-neutral-900 px-5 text-xs font-semibold text-white"
+          className="wv-btn-primary mt-5 h-9 rounded-full px-5 text-xs font-semibold"
         >
           Retry
         </button>
@@ -140,8 +177,8 @@ export default function DashboardList() {
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-neutral-900">Your wrappeds</h1>
-          <p className="font-mono text-[11px] text-neutral-400">
+          <h1 className="text-xl font-semibold tracking-tight text-slate-900">Your wrappeds</h1>
+          <p className="font-mono text-[11px] text-slate-400">
             {records.length} total · {records.filter((r) => r.status === 'published').length} published
           </p>
         </div>
@@ -152,7 +189,7 @@ export default function DashboardList() {
         <div className="flex items-center gap-2">
           <button
             onClick={() => fileRef.current?.click()}
-            className="flex h-9 items-center gap-2 rounded-full border border-neutral-200 bg-white px-4 text-xs font-medium text-neutral-600"
+            className="wv-btn-ghost flex h-9 items-center gap-2 rounded-full px-4 text-xs font-medium"
           >
             <Upload className="h-3.5 w-3.5" /> Import JSON backup
           </button>
@@ -165,7 +202,7 @@ export default function DashboardList() {
           />
           <Link
             to="/admin/new"
-            className="flex h-9 items-center gap-2 rounded-full bg-neutral-900 px-4 text-xs font-semibold text-white no-underline"
+            className="wv-btn-primary flex h-9 items-center gap-2 rounded-full px-4 text-xs font-semibold no-underline"
           >
             <Plus className="h-4 w-4" /> New wrapped
           </Link>
@@ -173,121 +210,135 @@ export default function DashboardList() {
       </div>
 
       {records.length === 0 ? (
-        <div className="mt-8 rounded-2xl border border-dashed border-neutral-300 bg-white p-12 text-center">
-          <p className="text-sm font-medium text-neutral-700">No wrappeds yet.</p>
-          <p className="mt-1 text-xs text-neutral-400">Create one from a chat export — or look around the demo first.</p>
-          <div className="mt-5 flex justify-center gap-2">
-            <Link to="/admin/new" className="flex h-9 items-center gap-2 rounded-full bg-neutral-900 px-5 text-xs font-semibold text-white no-underline">
+        <div className="wv-glass mt-8 rounded-3xl border-dashed p-12 text-center">
+          <p className="text-sm font-medium text-slate-700">No wrappeds yet.</p>
+          <p className="mt-1 text-xs text-slate-400">Create one from a chat export — or look around the demo first.</p>
+          <div className="mt-5 flex flex-wrap justify-center gap-2">
+            <Link to="/admin/new" className="wv-btn-primary flex h-9 items-center gap-2 rounded-full px-5 text-xs font-semibold no-underline">
               <Plus className="h-4 w-4" /> New wrapped
             </Link>
-            <Link to="/w/demo" target="_blank" className="flex h-9 items-center gap-2 rounded-full border border-neutral-200 px-5 text-xs font-medium text-neutral-600 no-underline">
+            <Link to="/w/demo" target="_blank" className="wv-btn-ghost flex h-9 items-center gap-2 rounded-full px-5 text-xs font-medium no-underline">
               <Eye className="h-3.5 w-3.5" /> View demo
             </Link>
           </div>
         </div>
       ) : (
-        <div className="mt-6 overflow-hidden rounded-2xl border border-neutral-200 bg-white">
-          <table className="w-full text-left text-sm">
-            <thead>
-              <tr className="border-b border-neutral-100 text-[10px] uppercase tracking-[0.15em] text-neutral-400">
-                <th className="px-5 py-3 font-medium">Friend</th>
-                <th className="px-3 py-3 font-medium">Link</th>
-                <th className="px-3 py-3 font-medium">Theme</th>
-                <th className="px-3 py-3 font-medium">Status</th>
-                <th className="px-3 py-3 font-medium">Replies</th>
-                <th className="px-3 py-3 font-medium">Updated</th>
-                <th className="px-5 py-3 text-right font-medium">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {records.map((rec) => (
-                <tr key={rec.id} className="group border-b border-neutral-50 last:border-b-0 hover:bg-neutral-50/60">
-                  <td className="px-5 py-3.5">
-                    <Link to={`/admin/edit/${rec.id}`} className="font-medium text-neutral-900 no-underline">
+        <>
+          {/* mobile: stacked glass cards */}
+          <div className="mt-6 space-y-3 md:hidden">
+            {records.map((rec) => (
+              <div key={rec.id} className="wv-glass rounded-2xl p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <Link to={`/admin/edit/${rec.id}`} className="block truncate text-[15px] font-semibold text-slate-900 no-underline">
                       {rec.friendName || '—'}
                     </Link>
-                  </td>
-                  <td className="px-3 py-3.5">
-                    <span className="font-mono text-[11px] text-neutral-400">/w/{rec.slug}</span>
-                  </td>
-                  <td className="px-3 py-3.5">
-                    <span
-                      title={THEMES[rec.payload.theme].label}
-                      className="inline-block h-4 w-4 rounded-full border border-neutral-200"
-                      style={{ background: `linear-gradient(135deg, ${THEMES[rec.payload.theme].bg} 55%, ${THEMES[rec.payload.theme].accent} 55%)` }}
-                    />
-                  </td>
-                  <td className="px-3 py-3.5">
-                    <span
-                      className={
-                        'inline-flex items-center rounded-full px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider ' +
-                        (rec.status === 'published' ? 'bg-emerald-50 text-emerald-700' : 'bg-neutral-100 text-neutral-500')
-                      }
-                    >
-                      {rec.status}
-                    </span>
-                  </td>
-                  <td className="px-3 py-3.5">
-                    {replies[rec.id] ? (
-                      <button onClick={() => openReplies(rec)} className="flex items-center gap-1.5 rounded-full bg-rose-50 px-2.5 py-1 font-mono text-[10px] text-rose-600">
-                        <Inbox className="h-3 w-3" /> {replies[rec.id]}
-                      </button>
-                    ) : (
-                      <span className="font-mono text-[11px] text-neutral-300">0</span>
-                    )}
-                  </td>
-                  <td className="px-3 py-3.5 font-mono text-[11px] text-neutral-400">{fmtDate(rec.updatedAt.slice(0, 10), 'short')}</td>
-                  <td className="px-5 py-3.5">
-                    <div className="flex items-center justify-end gap-1">
-                      <Link to={`/admin/edit/${rec.id}`} title="Edit" className="rounded-lg p-2 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-800">
-                        <Pencil className="h-4 w-4" />
-                      </Link>
-                      <a href={`/w/${rec.slug}`} target="_blank" rel="noreferrer" title="Preview" className="rounded-lg p-2 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-800">
-                        <Eye className="h-4 w-4" />
-                      </a>
-                      <button
-                        title="Copy share link"
-                        onClick={async () => (await copyText(shareLink(rec.slug))) && toast('Share link copied')}
-                        className="rounded-lg p-2 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-800"
-                      >
-                        <Link2 className="h-4 w-4" />
-                      </button>
-                      <button
-                        title={rec.status === 'published' ? 'Move to draft' : 'Publish'}
-                        onClick={() => togglePublish(rec)}
-                        className={'rounded-lg p-2 hover:bg-neutral-100 ' + (rec.status === 'published' ? 'text-emerald-500 hover:text-emerald-700' : 'text-neutral-400 hover:text-neutral-800')}
-                      >
-                        <Power className="h-4 w-4" />
-                      </button>
-                      <button
-                        title="Export JSON backup"
-                        onClick={() => downloadJson(`${rec.slug}-backup.json`, rec)}
-                        className="rounded-lg p-2 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-800"
-                      >
-                        <Download className="h-4 w-4" />
-                      </button>
-                      <button title="Delete" onClick={() => setDeleting(rec)} className="rounded-lg p-2 text-neutral-400 hover:bg-red-50 hover:text-red-600">
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
-                  </td>
+                    <p className="mt-0.5 truncate font-mono text-[11px] text-slate-400">/w/{rec.slug}</p>
+                  </div>
+                  <span
+                    title={THEMES[rec.payload.theme].label}
+                    className="mt-1 h-4 w-4 flex-none rounded-full border border-slate-200"
+                    style={{ background: `linear-gradient(135deg, ${THEMES[rec.payload.theme].bg} 55%, ${THEMES[rec.payload.theme].accent} 55%)` }}
+                  />
+                </div>
+                <div className="mt-3 flex items-center justify-between gap-2">
+                  <span
+                    className={
+                      'inline-flex items-center rounded-full px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider ' +
+                      (rec.status === 'published' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500')
+                    }
+                  >
+                    {rec.status}
+                  </span>
+                  <span className="font-mono text-[10px] text-slate-400">{fmtDate(rec.updatedAt.slice(0, 10), 'short')}</span>
+                  {replies[rec.id] ? (
+                    <button onClick={() => openReplies(rec)} className="flex items-center gap-1.5 rounded-full bg-rose-50 px-2.5 py-1 font-mono text-[10px] text-rose-600">
+                      <Inbox className="h-3 w-3" /> {replies[rec.id]}
+                    </button>
+                  ) : null}
+                </div>
+                <div className="mt-3 flex items-center justify-end gap-1 border-t border-slate-100 pt-3">
+                  <ActionRow rec={rec} />
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* md+: table */}
+          <div className="wv-glass mt-6 hidden overflow-hidden rounded-2xl md:block">
+            <table className="w-full text-left text-sm">
+              <thead>
+                <tr className="border-b border-slate-100 text-[10px] uppercase tracking-[0.15em] text-slate-400">
+                  <th className="px-5 py-3 font-medium">Friend</th>
+                  <th className="px-3 py-3 font-medium">Link</th>
+                  <th className="px-3 py-3 font-medium">Theme</th>
+                  <th className="px-3 py-3 font-medium">Status</th>
+                  <th className="px-3 py-3 font-medium">Replies</th>
+                  <th className="px-3 py-3 font-medium">Updated</th>
+                  <th className="px-5 py-3 text-right font-medium">Actions</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {records.map((rec) => (
+                  <tr key={rec.id} className="group border-b border-slate-50 last:border-b-0 hover:bg-blue-50/40">
+                    <td className="px-5 py-3.5">
+                      <Link to={`/admin/edit/${rec.id}`} className="font-medium text-slate-900 no-underline">
+                        {rec.friendName || '—'}
+                      </Link>
+                    </td>
+                    <td className="px-3 py-3.5">
+                      <span className="font-mono text-[11px] text-slate-400">/w/{rec.slug}</span>
+                    </td>
+                    <td className="px-3 py-3.5">
+                      <span
+                        title={THEMES[rec.payload.theme].label}
+                        className="inline-block h-4 w-4 rounded-full border border-slate-200"
+                        style={{ background: `linear-gradient(135deg, ${THEMES[rec.payload.theme].bg} 55%, ${THEMES[rec.payload.theme].accent} 55%)` }}
+                      />
+                    </td>
+                    <td className="px-3 py-3.5">
+                      <span
+                        className={
+                          'inline-flex items-center rounded-full px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider ' +
+                          (rec.status === 'published' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500')
+                        }
+                      >
+                        {rec.status}
+                      </span>
+                    </td>
+                    <td className="px-3 py-3.5">
+                      {replies[rec.id] ? (
+                        <button onClick={() => openReplies(rec)} className="flex items-center gap-1.5 rounded-full bg-rose-50 px-2.5 py-1 font-mono text-[10px] text-rose-600">
+                          <Inbox className="h-3 w-3" /> {replies[rec.id]}
+                        </button>
+                      ) : (
+                        <span className="font-mono text-[11px] text-slate-300">0</span>
+                      )}
+                    </td>
+                    <td className="px-3 py-3.5 font-mono text-[11px] text-slate-400">{fmtDate(rec.updatedAt.slice(0, 10), 'short')}</td>
+                    <td className="px-5 py-3.5">
+                      <div className="flex items-center justify-end gap-1">
+                        <ActionRow rec={rec} />
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
 
       {/* delete confirmation */}
       {deleting ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
           <div className="wv-pop w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
-            <h2 className="text-base font-semibold text-neutral-900">Delete this wrapped?</h2>
-            <p className="mt-2 text-sm leading-relaxed text-neutral-500">
+            <h2 className="text-base font-semibold text-slate-900">Delete this wrapped?</h2>
+            <p className="mt-2 text-sm leading-relaxed text-slate-500">
               &ldquo;{deleting.friendName}&rdquo; and its link <span className="font-mono text-xs">/w/{deleting.slug}</span> will be removed permanently, along with any replies.
             </p>
             <div className="mt-5 flex justify-end gap-2">
-              <button onClick={() => setDeleting(null)} className="h-9 rounded-full border border-neutral-200 px-4 text-xs font-medium text-neutral-600">
+              <button onClick={() => setDeleting(null)} className="wv-btn-ghost h-9 rounded-full px-4 text-xs font-medium">
                 Cancel
               </button>
               <button onClick={() => remove(deleting)} className="h-9 rounded-full bg-red-600 px-4 text-xs font-semibold text-white">
@@ -302,11 +353,11 @@ export default function DashboardList() {
       {repliesOf ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
           <div className="wv-pop flex max-h-[80vh] w-full max-w-md flex-col rounded-2xl bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-neutral-100 px-6 py-4">
-              <h2 className="text-base font-semibold text-neutral-900">
+            <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
+              <h2 className="text-base font-semibold text-slate-900">
                 Replies · {repliesOf.friendName}
               </h2>
-              <button onClick={() => setRepliesOf(null)} className="rounded-full p-1.5 text-neutral-400 hover:bg-neutral-100">
+              <button onClick={() => setRepliesOf(null)} className="rounded-full p-1.5 text-slate-400 hover:bg-slate-100">
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -315,19 +366,19 @@ export default function DashboardList() {
                 replyError ? (
                   <p className="py-6 text-center text-xs text-red-600">{replyError}</p>
                 ) : (
-                  <div className="flex justify-center py-6 text-neutral-400">
+                  <div className="flex justify-center py-6 text-slate-400">
                   <LoaderCircle className="h-5 w-5 animate-spin" />
                   </div>
                 )
               ) : replyList.length === 0 ? (
-                <p className="py-6 text-center text-sm text-neutral-400">No replies yet.</p>
+                <p className="py-6 text-center text-sm text-slate-400">No replies yet.</p>
               ) : (
                 <ul className="space-y-3">
                   {replyList.map((r) => (
-                    <li key={r.id} className="rounded-xl border border-neutral-100 bg-neutral-50 p-4">
-                      <p className="text-sm leading-relaxed text-neutral-800">{r.message}</p>
+                    <li key={r.id} className="rounded-xl border border-slate-100 bg-slate-50 p-4">
+                      <p className="text-sm leading-relaxed text-slate-800">{r.message}</p>
                       <div className="mt-2 flex items-center justify-between">
-                        <span className="font-mono text-[10px] text-neutral-400">
+                        <span className="font-mono text-[10px] text-slate-400">
                           {new Date(r.createdAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                         </span>
                         <button
@@ -341,7 +392,7 @@ export default function DashboardList() {
                               toast(e instanceof Error ? e.message : 'Could not delete reply', 'err')
                             }
                           }}
-                          className="font-mono text-[10px] text-neutral-400 hover:text-red-600"
+                          className="font-mono text-[10px] text-slate-400 hover:text-red-600"
                         >
                           delete
                         </button>

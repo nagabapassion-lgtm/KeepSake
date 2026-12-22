@@ -45,42 +45,44 @@ export default function LoginGate() {
   }
 
   return (
-    <div className="flex min-h-[100dvh] items-center justify-center bg-neutral-100 px-6">
-      <div className="w-full max-w-sm rounded-2xl border border-neutral-200 bg-white p-8 shadow-sm">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-neutral-900">
-          <Gift className="h-5 w-5 text-[#c9a86a]" strokeWidth={1.5} />
+    <div
+      className="flex min-h-[100dvh] items-center justify-center px-6"
+      style={{ background: 'radial-gradient(circle at 50% 20%, #1b2a4a 0%, #0c1220 75%)' }}
+    >
+      <div className="wv-glass w-full max-w-sm rounded-3xl p-8">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[linear-gradient(135deg,#2563eb,#1d4ed8)] shadow-[0_10px_22px_-10px_rgba(29,78,216,0.8)]">
+          <Gift className="h-5 w-5 text-white" strokeWidth={1.5} />
         </div>
-        <h1 className="mt-4 text-center text-xl font-semibold tracking-tight text-neutral-900">wrapped &amp; vault</h1>
-        <p className="mt-1 text-center font-mono text-[10px] uppercase tracking-[0.25em] text-neutral-400">the studio</p>
+        <h1 className="mt-4 text-center text-xl font-semibold tracking-tight text-slate-900">wrapped &amp; vault</h1>
+        <p className="mt-1 text-center font-mono text-[10px] uppercase tracking-[0.25em] text-slate-400">the studio</p>
 
         {mode === 'local' ? (
           <div className="mt-8">
-            <p className="mb-4 text-center text-sm leading-relaxed text-neutral-500">
-              No Supabase configured — running in <span className="font-medium text-neutral-800">demo mode</span>. Everything is stored in this browser.
+            <p className="mb-4 text-center text-sm leading-relaxed text-slate-500">
+              No Supabase configured — running in <span className="font-medium text-slate-700">demo mode</span>. Everything is stored in this browser.
             </p>
             <button
               onClick={() => {
                 repo.enterDemoAdmin()
                 void refreshAuth()
               }}
-              className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-neutral-900 text-sm font-semibold text-white"
+              className="wv-btn-primary flex h-11 w-full items-center justify-center gap-2 rounded-full text-sm font-semibold"
             >
               <LogIn className="h-4 w-4" />
               Enter demo admin
             </button>
-            <p className="mt-4 flex items-center justify-center gap-1.5 font-mono text-[9px] uppercase tracking-widest text-neutral-400">
+            <p className="mt-4 flex items-center justify-center gap-1.5 font-mono text-[9px] uppercase tracking-widest text-slate-400">
               <ShieldCheck className="h-3 w-3" /> chats never leave this browser
             </p>
           </div>
         ) : (
-          <form className="mt-8 space-y-3" onSubmit={submit}>
+          <form onSubmit={submit} className="mt-8 space-y-3">
             <input
               type="email"
               placeholder="admin email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              autoComplete="username"
-              className="h-11 w-full rounded-xl border border-neutral-200 bg-neutral-50 px-4 text-sm outline-none focus:border-neutral-400"
+              className="wv-input h-11 w-full px-4 text-sm"
             />
             <div className="relative">
               <input
@@ -88,25 +90,25 @@ export default function LoginGate() {
                 placeholder="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                autoComplete="current-password"
-                className="h-11 w-full rounded-xl border border-neutral-200 bg-neutral-50 px-4 pr-10 text-sm outline-none focus:border-neutral-400"
+                className="wv-input h-11 w-full px-4 pr-10 text-sm"
               />
               <button
                 type="button"
-                onClick={() => setShowPassword((visible) => !visible)}
+                onClick={() => setShowPassword((v) => !v)}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
-                aria-pressed={showPassword}
-                className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-neutral-400 hover:text-neutral-700"
+                className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-slate-400 hover:text-slate-700"
               >
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
             {error ? <p className="text-center text-xs text-red-600">{error}</p> : null}
-            {resetSent ? <p className="text-center text-xs text-emerald-600">Reset email sent — check your inbox.</p> : null}
+            {resetSent ? (
+              <p className="text-center text-xs text-emerald-600">Reset link sent — check your inbox.</p>
+            ) : null}
             <button
               type="submit"
               disabled={busy}
-              className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-neutral-900 text-sm font-semibold text-white disabled:opacity-50"
+              className="wv-btn-primary flex h-11 w-full items-center justify-center gap-2 rounded-full text-sm font-semibold disabled:opacity-50"
             >
               <LogIn className="h-4 w-4" />
               {busy ? 'signing in…' : 'Sign in'}
@@ -115,9 +117,9 @@ export default function LoginGate() {
               type="button"
               onClick={requestReset}
               disabled={busy}
-              className="w-full text-center font-mono text-[10px] uppercase tracking-[0.12em] text-neutral-400 hover:text-neutral-700 disabled:opacity-50"
+              className="block w-full text-center font-mono text-[10px] uppercase tracking-widest text-slate-400 hover:text-slate-600"
             >
-              Forgot password?
+              forgot password?
             </button>
           </form>
         )}

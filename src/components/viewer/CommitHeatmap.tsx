@@ -104,7 +104,7 @@ export function HeatGrid({ dailyCounts, annotations = {}, onDayClick, compact }:
                     if (!date) return <div key={row} className="h-[11px] w-[11px] flex-none" />
                     const count = dailyCounts[date] ?? 0
                     const level = levelForCount(count)
-                    const isChristmas = date === '2026-12-25'
+                    const isFinale = date === '2026-12-31'
                     const isAnnotated = !!annotations[date]
                     return (
                       <button
@@ -114,12 +114,12 @@ export function HeatGrid({ dailyCounts, annotations = {}, onDayClick, compact }:
                         className={
                           'wv-cell ' +
                           (isAnnotated ? 'wv-cell-annotated ' : '') +
-                          (isChristmas ? 'wv-cell-christmas' : '') +
+                          (isFinale ? 'wv-cell-finale' : '') +
                           (onDayClick ? ' cursor-pointer' : '')
                         }
                         style={{ ['--wv-cell-bg' as string]: `var(--wv-l${level})` }}
                       >
-                        {isChristmas ? <Sparkles className="absolute left-[1px] top-[1px] h-[9px] w-[9px] text-[var(--wv-accent)]" strokeWidth={2.5} /> : null}
+                        {isFinale ? <Sparkles className="absolute left-[1px] top-[1px] h-[9px] w-[9px] text-[var(--wv-accent)]" strokeWidth={2.5} /> : null}
                       </button>
                     )
                   })}
@@ -166,7 +166,7 @@ export function DaySheet({
   onContinue?: () => void
   onClose: () => void
 }) {
-  const isChristmas = date === '2026-12-25'
+  const isFinale = date === '2026-12-31'
   return (
     <div className="absolute inset-0 z-30">
       <button aria-label="Close" className="wv-fade-in absolute inset-0 bg-black/55" onClick={onClose} />
@@ -195,13 +195,13 @@ export function DaySheet({
           </div>
         ) : null}
 
-        {isChristmas && onContinue ? (
+        {isFinale && onContinue ? (
           <button
             onClick={onContinue}
             className="mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[var(--wv-accent)] text-sm font-semibold text-[var(--wv-bg)]"
           >
             <Sparkles className="h-4 w-4" />
-            Unlock the Christmas letter
+            Continue the story
           </button>
         ) : null}
       </div>

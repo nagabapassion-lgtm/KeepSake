@@ -11,12 +11,58 @@
     -moz-osx-font-smoothing: grayscale;
   }
   body {
-    @apply font-sans bg-neutral-100 text-neutral-900;
+    @apply font-sans text-slate-900;
+    /* clay white with a cool blue wash */
+    background: linear-gradient(180deg, #f5f3ee 0%, #eef1f5 100%);
+    background-attachment: fixed;
   }
   ::selection {
-    background: color-mix(in srgb, var(--wv-accent, #c9a86a) 35%, transparent);
+    background: color-mix(in srgb, var(--wv-accent, #2563eb) 35%, transparent);
   }
 }
+
+/* ---------- app chrome (blue / clay white / glass) ---------- */
+
+.wv-glass {
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  box-shadow: 0 8px 30px -18px rgba(30, 58, 138, 0.25);
+}
+
+.wv-glass-soft {
+  background: rgba(255, 255, 255, 0.55);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(148, 163, 184, 0.3);
+}
+
+.wv-btn-primary {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  color: #fff;
+  box-shadow: 0 10px 24px -12px rgba(29, 78, 216, 0.55);
+  transition: filter 0.15s ease, transform 0.15s ease;
+}
+.wv-btn-primary:hover:not(:disabled) { filter: brightness(1.08); }
+.wv-btn-primary:active:not(:disabled) { transform: translateY(1px); }
+
+.wv-btn-ghost {
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(148, 163, 184, 0.4);
+  color: #334155;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.wv-btn-ghost:hover:not(:disabled) { border-color: #2563eb; background: #fff; }
+
+.wv-input {
+  background: rgba(255, 255, 255, 0.8);
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  border-radius: 0.75rem;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.wv-input:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15); }
 
 /* ---------- viewer theme helpers (CSS vars applied by ThemeScope) ---------- */
 .wv-surface {
@@ -83,7 +129,7 @@
   background: var(--wv-bg);
   outline: 1px solid var(--wv-accent);
 }
-.wv-cell-christmas {
+.wv-cell-finale {
   box-shadow: 0 0 0 1.5px var(--wv-accent);
 }
 
@@ -101,5 +147,5 @@
 .wv-receipt-rule { border-top: 1px dashed rgba(20, 18, 14, 0.25); }
 
 /* ---------- misc ---------- */
-.wv-dropzone-active { border-color: var(--wv-accent) !important; background: color-mix(in srgb, var(--wv-accent) 8%, transparent) !important; }
+.wv-dropzone-active { border-color: var(--wv-accent, #2563eb) !important; background: color-mix(in srgb, var(--wv-accent, #2563eb) 8%, transparent) !important; }
 textarea { field-sizing: content; }

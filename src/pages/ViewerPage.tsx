@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { Gift } from 'lucide-react'
+import { Eye, Gift } from 'lucide-react'
 import { buildDemoWrapped } from '../lib/sampleData'
 import { useRepo } from '../lib/repository'
 import type { PublicMeta, WrappedRecord } from '../types/wrapped'
@@ -9,7 +9,7 @@ import WrappedExperience from '../components/viewer/WrappedExperience'
 import PasscodeGate from '../components/viewer/PasscodeGate'
 import ThemeScope from '../components/shared/ThemeScope'
 
-type Phase = 'loading' | 'notfound' | 'gate' | 'ready'
+type Phase = 'loading' | 'notfound' | 'gate' | 'owner' | 'ready'
 
 export default function ViewerPage() {
   const { slug = '' } = useParams()
@@ -29,30 +29,43 @@ export default function ViewerPage() {
     let cancelled = false
     repo
       .getMeta(slug)
-      .then((m) => {
+      .then(async (m) => {
         if (cancelled) return
         setMeta(m)
         if (!m.exists) {
+          // owner-preview fallback: an unpublished/draft wrapped still opens
+          // for its owner, so the studio's "open preview" always works
+          try {
+            const own = (await repo.list()).find((r) => r.slug === slug.toLowerCase())
+            if (!cancelled && own) {
+              setRecord(own)
+              setPhase('owner')
+              return
+            }
+          } catch {
+            /* not the owner, or offline — fall through */
+          }
           setPhase('notfound')
           return
         }
         if (m.requiresPasscode) setPhase('gate')
-        else return repo.unlock(slug, null).then((res) => {
-          if (cancelled) return
-          if (res.payload) {
-            setRecord({
-              id: res.wrappedId ?? '',
-              slug,
-              friendName: m.friendName,
-              status: 'published',
-              hasPasscode: false,
-              payload: res.payload,
-              createdAt: '',
-              updatedAt: '',
-            })
-            setPhase('ready')
-          } else setPhase('notfound')
-        })
+        else
+          return repo.unlock(slug, null).then((res) => {
+            if (cancelled) return
+            if (res.payload) {
+              setRecord({
+                id: res.wrappedId ?? '',
+                slug,
+                friendName: m.friendName,
+                status: 'published',
+                hasPasscode: false,
+                payload: res.payload,
+                createdAt: '',
+                updatedAt: '',
+              })
+              setPhase('ready')
+            } else setPhase('notfound')
+          })
       })
       .catch(() => !cancelled && setPhase('notfound'))
     return () => {
@@ -81,7 +94,7 @@ export default function ViewerPage() {
   if (phase === 'notfound') {
     return (
       <PhoneShell>
-        <ThemeScope theme="evergreen" className="flex h-full flex-col items-center justify-center gap-4 px-10 text-center">
+        <ThemeScope theme="aurora" className="flex h-full flex-col items-center justify-center gap-4 px-10 text-center">
           <div className="flex h-16 w-16 items-center justify-center rounded-full border border-[var(--wv-line)] bg-[var(--wv-card)]">
             <Gift className="h-7 w-7 text-[var(--wv-accent)]" strokeWidth={1.5} />
           </div>
@@ -91,6 +104,21 @@ export default function ViewerPage() {
           </p>
         </ThemeScope>
       </PhoneShell>
+    )
+  }
+
+  if (phase === 'owner' && record) {
+    return (
+      <div className="flex min-h-[100dvh] flex-col">
+        <div className="flex flex-none items-center justify-center gap-2 bg-amber-300 px-4 py-1.5 text-center text-[12px] font-medium text-amber-950">
+          <Eye className="h-3.5 w-3.5" />
+          owner preview —{' '}
+          {record.status === 'draft' ? 'still a draft, only you can open it' : 'you are seeing what your friend sees'}
+        </div>
+        <PhoneShell>
+          <WrappedExperience record={record} mode="preview" />
+        </PhoneShell>
+      </div>
     )
   }
 

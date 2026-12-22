@@ -13,6 +13,13 @@ export interface UnlockResult {
   wrappedId?: string
 }
 
+export interface ChatUploadInfo {
+  wrappedId: string
+  filename: string
+  messages: number
+  savedAt: string
+}
+
 export interface Repository {
   mode: RepoMode
   // auth
@@ -27,6 +34,10 @@ export interface Repository {
   list(): Promise<WrappedRecord[]>
   save(record: WrappedRecord): Promise<void>
   remove(id: string): Promise<void>
+  // raw chat source vault (owner-only)
+  saveChatUpload(wrappedId: string, filename: string, content: string, messages: number): Promise<ChatUploadInfo>
+  getChatUpload(wrappedId: string): Promise<ChatUploadInfo | null>
+  deleteChatUpload(wrappedId: string): Promise<void>
   // public viewer
   getMeta(slug: string): Promise<PublicMeta>
   unlock(slug: string, passcode: string | null): Promise<UnlockResult>
@@ -44,6 +55,7 @@ export interface Repository {
 const LS_WRAPPEDS = 'wv:wrappeds'
 const LS_REPLIES = 'wv:replies'
 const LS_DEMO_ADMIN = 'wv:demo-admin'
+const LS_CHAT_UPLOADS = 'wv:chat-uploads'
 
 function lsRead<T>(key: string, fallback: T): T {
   try {
@@ -121,6 +133,34 @@ class LocalRepository implements Repository {
     const replies = lsRead<Record<string, FriendReply[]>>(LS_REPLIES, {})
     delete replies[id]
     localStorage.setItem(LS_REPLIES, JSON.stringify(replies))
+    const uploads = lsRead<Record<string, { filename: string; content: string; messages: number; savedAt: string }>>(LS_CHAT_UPLOADS, {})
+    delete uploads[id]
+    localStorage.setItem(LS_CHAT_UPLOADS, JSON.stringify(uploads))
+  }
+
+  // raw chat source vault — localStorage, with a quota guard
+  async saveChatUpload(wrappedId: string, filename: string, content: string, messages: number): Promise<ChatUploadInfo> {
+    const uploads = lsRead<Record<string, { filename: string; content: string; messages: number; savedAt: string }>>(LS_CHAT_UPLOADS, {})
+    const info = { filename, content, messages, savedAt: new Date().toISOString() }
+    uploads[wrappedId] = info
+    try {
+      localStorage.setItem(LS_CHAT_UPLOADS, JSON.stringify(uploads))
+    } catch {
+      // too large for this browser — keep the session working, tell the caller
+      throw new Error('This chat is too large to keep in browser storage — it is still parsed locally, just not re-loadable in demo mode. Connect Supabase to keep sources in the vault.')
+    }
+    return { wrappedId, filename, messages, savedAt: info.savedAt }
+  }
+
+  async getChatUpload(wrappedId: string): Promise<ChatUploadInfo | null> {
+    const raw = lsRead<Record<string, { filename: string; content: string; messages: number; savedAt: string }>>(LS_CHAT_UPLOADS, {})[wrappedId]
+    return raw ? { wrappedId, filename: raw.filename, messages: raw.messages, savedAt: raw.savedAt } : null
+  }
+
+  async deleteChatUpload(wrappedId: string): Promise<void> {
+    const uploads = lsRead<Record<string, { filename: string; content: string; messages: number; savedAt: string }>>(LS_CHAT_UPLOADS, {})
+    delete uploads[wrappedId]
+    localStorage.setItem(LS_CHAT_UPLOADS, JSON.stringify(uploads))
   }
 
   private bySlug(slug: string): WrappedRecord | undefined {
@@ -129,7 +169,7 @@ class LocalRepository implements Repository {
 
   async getMeta(slug: string): Promise<PublicMeta> {
     const rec = this.bySlug(slug)
-    if (!rec || rec.status !== 'published') return { exists: false, requiresPasscode: false, friendName: '', theme: rec?.payload.theme ?? 'editorial', heroTeaser: '' }
+    if (!rec || rec.status !== 'published') return { exists: false, requiresPasscode: false, friendName: '', theme: rec?.payload.theme ?? 'aurora', heroTeaser: '' }
     return {
       exists: true,
       requiresPasscode: rec.hasPasscode,
@@ -279,7 +319,48 @@ class SupabaseRepository implements Repository {
   }
 
   async remove(id: string): Promise<void> {
+    await this.deleteChatUpload(id).catch(() => undefined)
     const { error } = await requireSupabase().from('wrappeds').delete().eq('id', id)
+    if (error) throw error
+  }
+
+  // raw chat source vault — private table, owner-only via RLS
+  async saveChatUpload(wrappedId: string, filename: string, content: string, messages: number): Promise<ChatUploadInfo> {
+    const client = requireSupabase()
+    const { data: user, error: userError } = await client.auth.getUser()
+    if (userError) throw userError
+    if (!user.user) throw new Error('Not signed in')
+    const { data, error } = await client
+      .from('chat_uploads')
+      .upsert(
+        {
+          wrapped_id: wrappedId,
+          owner_id: user.user.id,
+          filename,
+          content,
+          messages,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'wrapped_id' },
+      )
+      .select('filename, messages, updated_at')
+      .single()
+    if (error) throw error
+    return { wrappedId, filename: data.filename, messages: data.messages, savedAt: data.updated_at }
+  }
+
+  async getChatUpload(wrappedId: string): Promise<ChatUploadInfo | null> {
+    const { data, error } = await requireSupabase()
+      .from('chat_uploads')
+      .select('wrapped_id, filename, messages, updated_at')
+      .eq('wrapped_id', wrappedId)
+      .maybeSingle()
+    if (error) throw error
+    return data ? { wrappedId: data.wrapped_id, filename: data.filename, messages: data.messages, savedAt: data.updated_at } : null
+  }
+
+  async deleteChatUpload(wrappedId: string): Promise<void> {
+    const { error } = await requireSupabase().from('chat_uploads').delete().eq('wrapped_id', wrappedId)
     if (error) throw error
   }
 
@@ -287,7 +368,7 @@ class SupabaseRepository implements Repository {
     const { data, error } = await requireSupabase().rpc('get_wrapped_meta', { p_slug: slug.toLowerCase() })
     if (error) throw error
     const meta = data as PublicMeta
-    return meta ?? { exists: false, requiresPasscode: false, friendName: '', theme: 'editorial', heroTeaser: '' }
+    return meta ?? { exists: false, requiresPasscode: false, friendName: '', theme: 'aurora', heroTeaser: '' }
   }
 
   async unlock(slug: string, passcode: string | null): Promise<UnlockResult> {

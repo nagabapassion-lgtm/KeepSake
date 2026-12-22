@@ -74,15 +74,15 @@ export default function HeatmapAnnotatorTab({ payload, update, repo }: Props) {
               onClick={() => setSelected(d.date)}
               className={
                 'rounded-full border px-3 py-1.5 font-mono text-[11px] ' +
-                (selected === d.date ? 'border-neutral-900 bg-neutral-900 text-white' : 'border-neutral-200 bg-white text-neutral-600 hover:border-neutral-400')
+                (selected === d.date ? 'border-blue-600 bg-[linear-gradient(135deg,#2563eb,#1d4ed8)] text-white' : 'border-slate-200 bg-white/70 text-slate-600 hover:border-blue-400')
               }
             >
               {fmtDate(d.date, 'short')} · {d.count}
             </button>
           ))}
         </div>
-        <p className="mt-3 flex items-center gap-1.5 rounded-lg bg-amber-50 px-3 py-2 font-mono text-[10px] text-amber-700">
-          <Lock className="h-3 w-3" /> dec 25 is the pinned Christmas tile — the friend unlocks the finale from it
+        <p className="mt-3 flex items-center gap-1.5 rounded-lg bg-blue-50 px-3 py-2 font-mono text-[10px] text-blue-700">
+          <Lock className="h-3 w-3" /> dec 31 is the pinned New Year tile — the friend unlocks the finale from it
         </p>
       </div>
 

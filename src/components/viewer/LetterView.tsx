@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { ExternalLink, Music, Play, RotateCcw } from 'lucide-react'
 import type { ThemeId, WrappedPayload } from '../../types/wrapped'
-import { THEMES } from '../../lib/themes'
+import { THEME_LIST } from '../../lib/themes'
 import { fmtNumber } from '../../lib/utils'
 import ThemeScope from '../shared/ThemeScope'
 import KeepsakeCard from './KeepsakeCard'
@@ -23,17 +23,17 @@ export default function LetterView({
     <div className="min-h-full bg-[var(--wv-bg)]">
       {/* theme switcher (previews the letter & keepsake in each preset) */}
       <div className="flex items-center justify-center gap-3 pt-5">
-        {(['obsidian', 'editorial', 'evergreen'] as ThemeId[]).map((id) => (
+        {THEME_LIST.map((t) => (
           <button
-            key={id}
-            title={THEMES[id].label}
-            aria-label={`Preview in ${THEMES[id].label}`}
-            onClick={() => setTheme(id)}
+            key={t.id}
+            title={t.label}
+            aria-label={`Preview in ${t.label}`}
+            onClick={() => setTheme(t.id)}
             className={
               'h-7 w-7 rounded-full border-2 transition-transform ' +
-              (theme === id ? 'scale-110 border-[var(--wv-accent)]' : 'border-transparent opacity-60 hover:opacity-100')
+              (theme === t.id ? 'scale-110 border-[var(--wv-accent)]' : 'border-transparent opacity-60 hover:opacity-100')
             }
-            style={{ background: `linear-gradient(135deg, ${THEMES[id].bg} 55%, ${THEMES[id].accent} 55%)` }}
+            style={{ background: `linear-gradient(135deg, ${t.bg} 55%, ${t.accent} 55%)` }}
           />
         ))}
       </div>

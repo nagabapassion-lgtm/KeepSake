@@ -31,13 +31,16 @@ export default function PasswordRecovery() {
   }
 
   return (
-    <div className="flex min-h-[100dvh] items-center justify-center bg-neutral-100 px-6">
-      <form onSubmit={submit} className="w-full max-w-sm rounded-2xl border border-neutral-200 bg-white p-8 shadow-sm">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-neutral-900">
-          <Gift className="h-5 w-5 text-[#c9a86a]" strokeWidth={1.5} />
+    <div
+      className="flex min-h-[100dvh] items-center justify-center px-6"
+      style={{ background: 'radial-gradient(circle at 50% 20%, #1b2a4a 0%, #0c1220 75%)' }}
+    >
+      <form onSubmit={submit} className="wv-glass w-full max-w-sm rounded-3xl p-8">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[linear-gradient(135deg,#2563eb,#1d4ed8)] shadow-[0_10px_22px_-10px_rgba(29,78,216,0.8)]">
+          <Gift className="h-5 w-5 text-white" strokeWidth={1.5} />
         </div>
-        <h1 className="mt-4 text-center text-xl font-semibold tracking-tight text-neutral-900">Set new password</h1>
-        <p className="mt-1 text-center text-xs leading-relaxed text-neutral-500">
+        <h1 className="mt-4 text-center text-xl font-semibold tracking-tight text-slate-900">Set new password</h1>
+        <p className="mt-1 text-center text-xs leading-relaxed text-slate-500">
           Choose a new password for your studio account.
         </p>
 
@@ -48,14 +51,14 @@ export default function PasswordRecovery() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             autoComplete="new-password"
-            className="h-11 w-full rounded-xl border border-neutral-200 bg-neutral-50 px-4 pr-10 text-sm outline-none focus:border-neutral-400"
+            className="wv-input h-11 w-full px-4 pr-10 text-sm"
           />
           <button
             type="button"
             onClick={() => setShowPassword((visible) => !visible)}
             aria-label={showPassword ? 'Hide password' : 'Show password'}
             aria-pressed={showPassword}
-            className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-neutral-400 hover:text-neutral-700"
+            className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-slate-400 hover:text-slate-700"
           >
             {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
           </button>
@@ -65,11 +68,11 @@ export default function PasswordRecovery() {
         <button
           type="submit"
           disabled={busy}
-          className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-neutral-900 text-sm font-semibold text-white disabled:opacity-50"
+          className="wv-btn-primary mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-full text-sm font-semibold disabled:opacity-50"
         >
           {busy ? 'Updating…' : 'Update password'}
         </button>
-        <p className="mt-4 flex items-center justify-center gap-1.5 font-mono text-[9px] uppercase tracking-widest text-neutral-400">
+        <p className="mt-4 flex items-center justify-center gap-1.5 font-mono text-[9px] uppercase tracking-widest text-slate-400">
           <ShieldCheck className="h-3 w-3" /> secure account recovery
         </p>
       </form>

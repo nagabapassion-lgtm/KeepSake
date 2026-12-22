@@ -178,7 +178,7 @@ export default function QuizCuratorTab({ payload, update, parsed, meName, friend
                         onClick={() => updateItem(q.id, { sender: role })}
                         className={
                           'h-7 flex-1 rounded-full border text-[11px] font-medium ' +
-                          (q.sender === role ? 'border-neutral-900 bg-neutral-900 text-white' : 'border-neutral-200 bg-white text-neutral-500')
+                          (q.sender === role ? 'border-blue-600 bg-[linear-gradient(135deg,#2563eb,#1d4ed8)] text-white' : 'border-slate-200 bg-white/70 text-slate-500')
                         }
                       >
                         {role === 'me' ? 'you' : 'friend'}
@@ -235,7 +235,7 @@ function ManualAdd({ onAdd, onDone }: { onAdd: (item: QuizItem) => void; onDone:
           <option value="me">you</option>
           <option value="friend">friend</option>
         </select>
-        <button onClick={add} disabled={!text.trim()} className="h-9 rounded-lg bg-neutral-900 px-4 text-xs font-semibold text-white disabled:opacity-40">
+        <button onClick={add} disabled={!text.trim()} className="h-9 rounded-lg bg-[linear-gradient(135deg,#2563eb,#1d4ed8)] px-4 text-xs font-semibold text-white disabled:opacity-40">
           add
         </button>
       </div>

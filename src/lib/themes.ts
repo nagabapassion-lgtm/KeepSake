@@ -15,46 +15,75 @@ export interface ThemeDef {
   swatch: [string, string] // [bg, accent] for theme dots
 }
 
+/**
+ * Five hand-tuned themes, all WCAG-conscious (fg↔bg contrast first, accent
+ * bright enough to read as a button on bg and as text on accent). The ramps
+ * avoid murky mid-tones so the heatmap stays legible on small phone screens.
+ */
 export const THEMES: Record<ThemeId, ThemeDef> = {
+  aurora: {
+    id: 'aurora',
+    label: 'Aurora',
+    bg: '#0b1020',
+    fg: '#eef4ff',
+    muted: '#9db0d6',
+    accent: '#7cc4ff',
+    card: '#141b2e',
+    line: '#283449',
+    levels: ['#141b2e', '#1b2c4d', '#274a78', '#3670a8', '#4f9ad9', '#8ecaff'],
+    swatch: ['#0b1020', '#7cc4ff'],
+  },
+  porcelain: {
+    id: 'porcelain',
+    label: 'Porcelain',
+    bg: '#f5f2ec',
+    fg: '#1b2430',
+    muted: '#5c6570',
+    accent: '#2563eb',
+    card: '#fdfbf6',
+    line: '#e4ded0',
+    levels: ['#ece7dc', '#ccd7e6', '#a4bcd8', '#7596c2', '#4b74ad', '#2a5590'],
+    swatch: ['#f5f2ec', '#2563eb'],
+  },
   obsidian: {
     id: 'obsidian',
     label: 'Obsidian',
-    bg: '#0e0f11',
-    fg: '#f2f3ee',
-    muted: '#8b9098',
-    accent: '#8fc9a4',
-    card: '#16181b',
-    line: '#26292e',
-    levels: ['#181b1e', '#20382c', '#2b563f', '#3f8a63', '#71c795', '#b9f3d0'],
-    swatch: ['#0e0f11', '#8fc9a4'],
+    bg: '#101418',
+    fg: '#f4f7fa',
+    muted: '#a2acb8',
+    accent: '#4ade80',
+    card: '#191f26',
+    line: '#2c3641',
+    levels: ['#151b20', '#1e4030', '#2a6a49', '#3f9e68', '#66d193', '#a4f5c3'],
+    swatch: ['#101418', '#4ade80'],
   },
   editorial: {
     id: 'editorial',
     label: 'Editorial',
-    bg: '#f5f0e6',
-    fg: '#1d1a16',
-    muted: '#7c7568',
-    accent: '#963b26',
-    card: '#fbf7ee',
-    line: '#e3dbc9',
-    levels: ['#eee7d8', '#e0cbb4', '#cfa884', '#b8704f', '#8e3d24', '#58251a'],
-    swatch: ['#f5f0e6', '#963b26'],
+    bg: '#f6f1e7',
+    fg: '#1c1712',
+    muted: '#6f6455',
+    accent: '#b3402a',
+    card: '#fdfaf3',
+    line: '#e5dbc8',
+    levels: ['#ece4d4', '#dfc4a8', '#cf9a6f', '#c06a45', '#99321d', '#6d1d0e'],
+    swatch: ['#f6f1e7', '#b3402a'],
   },
   evergreen: {
     id: 'evergreen',
     label: 'Evergreen',
-    bg: '#11291d',
-    fg: '#f1efe2',
-    muted: '#93a695',
-    accent: '#c9a86a',
-    card: '#16301f',
-    line: '#25422c',
-    levels: ['#1a3324', '#27543a', '#398052', '#57a86b', '#8ed18f', '#d0f4c9'],
-    swatch: ['#11291d', '#c9a86a'],
+    bg: '#0e2b1d',
+    fg: '#f3f1e4',
+    muted: '#a6b8a9',
+    accent: '#e6bd6d',
+    card: '#143623',
+    line: '#275034',
+    levels: ['#173322', '#1f5a35', '#2f8349', '#4cb262', '#84dc8e', '#c8f7c4'],
+    swatch: ['#0e2b1d', '#e6bd6d'],
   },
 }
 
-export const THEME_LIST: ThemeDef[] = [THEMES.obsidian, THEMES.editorial, THEMES.evergreen]
+export const THEME_LIST: ThemeDef[] = [THEMES.aurora, THEMES.porcelain, THEMES.obsidian, THEMES.editorial, THEMES.evergreen]
 
 /** CSS custom properties consumed by every themed component. */
 export function themeVars(theme: ThemeId): CSSProperties {

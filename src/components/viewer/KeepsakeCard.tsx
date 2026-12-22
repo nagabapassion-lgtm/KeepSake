@@ -98,7 +98,7 @@ export default function KeepsakeCard({ payload, theme }: { payload: WrappedPaylo
             </div>
           ))}
           <p className="mt-3 text-center text-[12px] font-medium lowercase tracking-[0.3em]" style={{ color: THEMES[theme].accent }}>
-            merry christmas
+            happy new year
           </p>
         </div>
       </div>
