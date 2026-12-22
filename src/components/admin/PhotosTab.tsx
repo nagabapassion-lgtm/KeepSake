@@ -16,7 +16,7 @@ export default function PhotosTab({ payload, update, repo }: Props) {
   async function upload(file: File, slot: 'hero' | 'closing') {
     try {
       const { blob, type, dataUrl } = await compressImage(file)
-      const url = await repo.uploadPhoto(blob, type).catch(() => dataUrl) // local mode returns dataUrl anyway
+      const url = repo.mode === 'local' ? dataUrl : await repo.uploadPhoto(blob, type)
       const asset: PhotoAsset = { url }
       const existing = slot === 'hero' ? payload.photos.hero : payload.photos.closing
       if (existing?.caption) asset.caption = existing.caption

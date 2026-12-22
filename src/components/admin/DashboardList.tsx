@@ -10,38 +10,50 @@ import { THEMES } from '../../lib/themes'
 import { copyText, downloadJson, fmtDate, shareLink } from '../../lib/utils'
 
 export default function DashboardList() {
-  const { repo } = useRepo()
+  const { repo, userId } = useRepo()
   const toast = useToast()
   const [records, setRecords] = useState<WrappedRecord[] | null>(null)
   const [replies, setReplies] = useState<Record<string, number>>({})
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
+  const [replyLoadError, setReplyLoadError] = useState('')
   const [deleting, setDeleting] = useState<WrappedRecord | null>(null)
   const [repliesOf, setRepliesOf] = useState<WrappedRecord | null>(null)
   const [replyList, setReplyList] = useState<FriendReply[] | null>(null)
+  const [replyError, setReplyError] = useState('')
   const fileRef = useRef<HTMLInputElement>(null)
 
   const reload = useCallback(async () => {
+    setLoading(true)
+    setLoadError('')
     try {
       const list = await repo.list()
       setRecords(list)
       const counts: Record<string, number> = {}
+      const replyErrors: string[] = []
       await Promise.all(
         list.map(async (r) => {
           try {
             counts[r.id] = (await repo.listReplies(r.id)).length
-          } catch {
+          } catch (e) {
             counts[r.id] = 0
-        }
+            replyErrors.push(e instanceof Error ? e.message : 'Could not load replies')
+          }
         }),
       )
       setReplies(counts)
+      setReplyLoadError(replyErrors.length ? `Could not load reply counts: ${replyErrors[0]}` : '')
     } catch (e) {
-      toast(e instanceof Error ? e.message : 'Could not load wrappeds', 'err')
+      setRecords(null)
+      setLoadError(e instanceof Error ? e.message : 'Could not load wrappeds')
+    } finally {
+      setLoading(false)
     }
-  }, [repo, toast])
+  }, [repo])
 
   useEffect(() => {
-    void reload()
-  }, [reload])
+    if (userId) void reload()
+  }, [reload, userId])
 
   async function togglePublish(rec: WrappedRecord) {
     try {
@@ -90,20 +102,39 @@ export default function DashboardList() {
   async function openReplies(rec: WrappedRecord) {
     setRepliesOf(rec)
     setReplyList(null)
+    setReplyError('')
     try {
       setReplyList(await repo.listReplies(rec.id))
-    } catch {
-      setReplyList([])
+    } catch (e) {
+      setReplyError(e instanceof Error ? e.message : 'Could not load replies')
     }
   }
 
-  if (records === null) {
+  if (records === null && loading) {
     return (
       <div className="flex items-center justify-center py-24 text-neutral-400">
         <LoaderCircle className="h-5 w-5 animate-spin" />
       </div>
     )
   }
+
+  if (records === null && loadError) {
+    return (
+      <div className="mx-auto mt-12 max-w-lg rounded-2xl border border-red-200 bg-white p-8 text-center">
+        <p className="text-sm font-medium text-red-700">Could not load your wrappeds</p>
+        <p className="mt-2 break-words text-xs text-red-600">{loadError}</p>
+        <button
+          type="button"
+          onClick={() => void reload()}
+          className="mt-5 h-9 rounded-full bg-neutral-900 px-5 text-xs font-semibold text-white"
+        >
+          Retry
+        </button>
+      </div>
+    )
+  }
+
+  if (records === null) return null
 
   return (
     <div>
@@ -114,6 +145,10 @@ export default function DashboardList() {
             {records.length} total · {records.filter((r) => r.status === 'published').length} published
           </p>
         </div>
+
+        {replyLoadError ? (
+          <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800">{replyLoadError}</p>
+        ) : null}
         <div className="flex items-center gap-2">
           <button
             onClick={() => fileRef.current?.click()}
@@ -277,9 +312,13 @@ export default function DashboardList() {
             </div>
             <div className="wv-scroll overflow-y-auto px-6 py-4">
               {replyList === null ? (
-                <div className="flex justify-center py-6 text-neutral-400">
+                replyError ? (
+                  <p className="py-6 text-center text-xs text-red-600">{replyError}</p>
+                ) : (
+                  <div className="flex justify-center py-6 text-neutral-400">
                   <LoaderCircle className="h-5 w-5 animate-spin" />
-                </div>
+                  </div>
+                )
               ) : replyList.length === 0 ? (
                 <p className="py-6 text-center text-sm text-neutral-400">No replies yet.</p>
               ) : (
@@ -293,9 +332,14 @@ export default function DashboardList() {
                         </span>
                         <button
                           onClick={async () => {
-                            await repo.removeReply(r)
-                            setReplyList(await repo.listReplies(repliesOf.id))
-                            void reload()
+                            try {
+                              await repo.removeReply(r)
+                              setReplyList(await repo.listReplies(repliesOf.id))
+                              setReplyError('')
+                              void reload()
+                            } catch (e) {
+                              toast(e instanceof Error ? e.message : 'Could not delete reply', 'err')
+                            }
                           }}
                           className="font-mono text-[10px] text-neutral-400 hover:text-red-600"
                         >

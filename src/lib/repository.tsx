@@ -1,4 +1,5 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import type { Session } from '@supabase/supabase-js'
 import type { FriendReply, PublicMeta, WrappedPayload, WrappedRecord } from '../types/wrapped'
 import { isSupabaseConfigured, requireSupabase } from './supabase'
 import { randomToken } from './utils'
@@ -15,11 +16,13 @@ export interface UnlockResult {
 export interface Repository {
   mode: RepoMode
   // auth
-  signIn(email: string, password: string): Promise<void>
+  signIn(email: string, password: string): Promise<Session>
   signOut(): Promise<void>
+  getSession(): Promise<Session | null>
+  resetPassword(email: string): Promise<void>
+  updatePassword(password: string): Promise<void>
   currentEmail(): string | null
   enterDemoAdmin(): void
-  onAuthChange(cb: (email: string | null) => void): () => void
   // owner crud
   list(): Promise<WrappedRecord[]>
   save(record: WrappedRecord): Promise<void>
@@ -68,7 +71,7 @@ function blobToDataUrl(blob: Blob): Promise<string> {
 class LocalRepository implements Repository {
   mode = 'local' as const
 
-  signIn(): Promise<void> {
+  signIn(): Promise<Session> {
     return Promise.reject(new Error('Demo mode uses "Enter Demo Admin" instead of email login'))
   }
   signOut(): Promise<void> {
@@ -78,15 +81,18 @@ class LocalRepository implements Repository {
   currentEmail(): string | null {
     return localStorage.getItem(LS_DEMO_ADMIN) === '1' ? 'demo admin (this browser)' : null
   }
+  async getSession(): Promise<Session | null> {
+    return null
+  }
+  async resetPassword(): Promise<void> {
+    throw new Error('Password reset is unavailable in demo mode')
+  }
+  async updatePassword(): Promise<void> {
+    throw new Error('Password reset is unavailable in demo mode')
+  }
   enterDemoAdmin(): void {
     localStorage.setItem(LS_DEMO_ADMIN, '1')
   }
-  onAuthChange(cb: (email: string | null) => void): () => void {
-    const handler = () => cb(this.currentEmail())
-    window.addEventListener('storage', handler)
-    return () => window.removeEventListener('storage', handler)
-  }
-
   private readAll(): WrappedRecord[] {
     return lsRead<WrappedRecord[]>(LS_WRAPPEDS, [])
   }
@@ -209,12 +215,30 @@ function rowToRecord(row: WrappedRow): WrappedRecord {
 class SupabaseRepository implements Repository {
   mode = 'supabase' as const
 
-  async signIn(email: string, password: string): Promise<void> {
-    const { error } = await requireSupabase().auth.signInWithPassword({ email, password })
+  async signIn(email: string, password: string): Promise<Session> {
+    const { data, error } = await requireSupabase().auth.signInWithPassword({ email, password })
     if (error) throw error
+    if (!data.session) throw new Error('Sign-in completed without a session')
+    return data.session
   }
   async signOut(): Promise<void> {
-    await requireSupabase().auth.signOut()
+    const { error } = await requireSupabase().auth.signOut()
+    if (error) throw error
+  }
+  async getSession(): Promise<Session | null> {
+    const { data, error } = await requireSupabase().auth.getSession()
+    if (error) throw error
+    return data.session
+  }
+  async resetPassword(email: string): Promise<void> {
+    const { error } = await requireSupabase().auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/admin`,
+    })
+    if (error) throw error
+  }
+  async updatePassword(password: string): Promise<void> {
+    const { error } = await requireSupabase().auth.updateUser({ password })
+    if (error) throw error
   }
   currentEmail(): string | null {
     return null // async session handled by the provider
@@ -222,15 +246,6 @@ class SupabaseRepository implements Repository {
   enterDemoAdmin(): void {
     /* supabase mode: no demo admin */
   }
-  onAuthChange(cb: (email: string | null) => void): () => void {
-    const client = requireSupabase()
-    const { data } = client.auth.onAuthStateChange((_event, session) => {
-      cb(session?.user?.email ?? null)
-    })
-    client.auth.getSession().then(({ data: s }) => cb(s.session?.user?.email ?? null)).catch(() => cb(null))
-    return () => data.subscription.unsubscribe()
-  }
-
   async list(): Promise<WrappedRecord[]> {
     const { data, error } = await requireSupabase()
       .from('wrappeds')
@@ -242,7 +257,8 @@ class SupabaseRepository implements Repository {
 
   async save(record: WrappedRecord): Promise<void> {
     const client = requireSupabase()
-    const { data: user } = await client.auth.getUser()
+    const { data: user, error: userError } = await client.auth.getUser()
+    if (userError) throw userError
     if (!user.user) throw new Error('Not signed in')
     const { error } = await client.from('wrappeds').upsert(
       {
@@ -291,8 +307,8 @@ class SupabaseRepository implements Repository {
   async submitReply(slug: string, passcode: string | null, message: string): Promise<void> {
     const { data, error } = await requireSupabase().rpc('submit_wrapped_reply', {
       p_slug: slug.toLowerCase(),
-      p_passcode: passcode ?? null,
       p_message: message,
+      p_passcode: passcode ?? null,
     })
     if (error) throw error
     const res = data as { ok?: boolean } | null
@@ -321,7 +337,8 @@ class SupabaseRepository implements Repository {
 
   async uploadPhoto(blob: Blob, type: string): Promise<string> {
     const client = requireSupabase()
-    const { data: userData } = await client.auth.getUser()
+    const { data: userData, error: userError } = await client.auth.getUser()
+    if (userError) throw userError
     if (!userData.user) throw new Error('Not signed in')
     const ext = type.includes('webp') ? 'webp' : 'jpg'
     const path = `${userData.user.id}/${Date.now()}-${randomToken(6)}.${ext}`
@@ -347,30 +364,110 @@ function createRepository(): Repository {
 export interface RepoContextValue {
   repo: Repository
   mode: RepoMode
+  session: Session | null
+  userId: string | null
   email: string | null
   authed: boolean
-  refreshAuth(): void
+  authLoading: boolean
+  recoveryMode: boolean
+  setSession(session: Session | null): void
+  refreshAuth(): Promise<void>
+  signOut(): Promise<void>
+  clearRecovery(): void
 }
 
 const RepoContext = createContext<RepoContextValue | null>(null)
 
 export function RepoProvider({ children }: { children: ReactNode }) {
   const repo = useMemo(createRepository, [])
+  const [session, setSession] = useState<Session | null>(null)
   const [email, setEmail] = useState<string | null>(() => repo.currentEmail())
+  const [authLoading, setAuthLoading] = useState(true)
+  const [recoveryMode, setRecoveryMode] = useState(false)
 
   useEffect(() => {
-    if (repo.mode === 'supabase') {
-      return repo.onAuthChange((e) => setEmail(e))
+    let active = true
+
+    if (repo.mode === 'local') {
+      setEmail(repo.currentEmail())
+      setAuthLoading(false)
+      const handler = () => {
+        if (active) setEmail(repo.currentEmail())
+      }
+      window.addEventListener('storage', handler)
+      return () => {
+        active = false
+        window.removeEventListener('storage', handler)
+      }
     }
-    return undefined
+
+    const client = requireSupabase()
+    const { data } = client.auth.onAuthStateChange((event, nextSession) => {
+      if (!active) return
+      setSession(nextSession)
+      setAuthLoading(false)
+      if (event === 'PASSWORD_RECOVERY') setRecoveryMode(true)
+    })
+
+    const params = new URLSearchParams(window.location.search)
+    const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''))
+    if (params.get('type') === 'recovery' || hash.get('type') === 'recovery') {
+      setRecoveryMode(true)
+    }
+
+    void client.auth
+      .getSession()
+      .then(({ data: sessionData, error }) => {
+        if (!active) return
+        setSession(error ? null : sessionData.session)
+      })
+      .catch(() => {
+        if (active) setSession(null)
+      })
+      .finally(() => {
+        if (active) setAuthLoading(false)
+      })
+
+    return () => {
+      active = false
+      data.subscription.unsubscribe()
+    }
   }, [repo])
 
+  const refreshAuth = useCallback(async () => {
+    if (repo.mode === 'local') {
+      setEmail(repo.currentEmail())
+      return
+    }
+
+    const nextSession = await repo.getSession()
+    setSession(nextSession)
+  }, [repo])
+
+  const signOut = useCallback(async () => {
+    await repo.signOut()
+    setSession(null)
+    setEmail(null)
+    setRecoveryMode(false)
+  }, [repo])
+
+  const clearRecovery = useCallback(() => setRecoveryMode(false), [])
+
+  const userId = session?.user.id ?? (repo.mode === 'local' ? 'local-demo' : null)
+  const resolvedEmail = session?.user.email ?? email
   const value: RepoContextValue = {
     repo,
     mode: repo.mode,
-    email,
-    authed: email !== null,
-    refreshAuth: () => setEmail(repo.currentEmail()),
+    session,
+    userId,
+    email: resolvedEmail,
+    authed: repo.mode === 'supabase' ? session !== null : email !== null,
+    authLoading,
+    recoveryMode,
+    setSession,
+    refreshAuth,
+    signOut,
+    clearRecovery,
   }
   return <RepoContext.Provider value={value}>{children}</RepoContext.Provider>
 }

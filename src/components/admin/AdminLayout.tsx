@@ -2,9 +2,11 @@ import type { ReactNode } from 'react'
 import { Link, Outlet } from 'react-router-dom'
 import { Gift, LogOut, TriangleAlert } from 'lucide-react'
 import { useRepo } from '../../lib/repository'
+import { useToast } from '../shared/Toast'
 
 export default function AdminLayout({ children }: { children?: ReactNode }) {
-  const { repo, mode, email, refreshAuth } = useRepo()
+  const { mode, email, signOut } = useRepo()
+  const toast = useToast()
 
   return (
     <div className="min-h-[100dvh] bg-neutral-100">
@@ -36,8 +38,11 @@ export default function AdminLayout({ children }: { children?: ReactNode }) {
             {email ? <span className="hidden font-mono text-[11px] text-neutral-400 sm:block">{email}</span> : null}
             <button
               onClick={async () => {
-                await repo.signOut()
-                refreshAuth()
+                try {
+                  await signOut()
+                } catch (e) {
+                  toast(e instanceof Error ? e.message : 'Could not sign out', 'err')
+                }
               }}
               className="flex h-8 items-center gap-1.5 rounded-full border border-neutral-200 px-3 text-xs font-medium text-neutral-600"
             >

@@ -18,6 +18,8 @@ npm run dev
 
 No env vars needed — the app boots in **demo mode**: click **Enter demo admin**, use **Load sample chat** or open **/w/demo**. Everything lives in your browser's localStorage.
 
+> Going live with Supabase + sharing with friends? Follow **[GO-LIVE-CHECKLIST.md](./GO-LIVE-CHECKLIST.md)** — ~20 minutes, start to finish.
+
 ## Configure Supabase (go live)
 
 1. Create a project at [database.new](https://database.new).

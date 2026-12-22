@@ -61,10 +61,10 @@ export default function WrappedStudio() {
   useEffect(() => {
     if (isNew) return
     let cancelled = false
-    setLoading(true)
-    repo
-      .list()
-      .then((list) => {
+    async function loadRecord() {
+      setLoading(true)
+      try {
+        const list = await repo.list()
         if (cancelled) return
         const found = list.find((r) => r.id === id)
         if (!found) {
@@ -74,12 +74,16 @@ export default function WrappedStudio() {
         }
         setRecord(found)
         setSlugTouched(true)
-        setLoading(false)
-      })
-      .catch((e) => {
-        if (!cancelled) toast(e instanceof Error ? e.message : 'Load failed', 'err')
-        navigate('/admin')
-      })
+      } catch (e) {
+        if (!cancelled) {
+          toast(e instanceof Error ? e.message : 'Load failed', 'err')
+          navigate('/admin')
+        }
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    }
+    void loadRecord()
     return () => {
       cancelled = true
     }

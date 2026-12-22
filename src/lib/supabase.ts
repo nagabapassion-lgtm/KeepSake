@@ -1,7 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 
-const url = import.meta.env.VITE_SUPABASE_URL
-const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
+const url = import.meta.env.VITE_SUPABASE_URL?.trim().replace(/\/+$/, '')
+const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim()
 
 /** null when env vars are missing -> the app runs in local demo mode. */
 export const supabase: SupabaseClient | null = url && anonKey ? createClient(url, anonKey) : null

@@ -61,6 +61,12 @@ create trigger wrappeds_touch
 alter table public.wrappeds enable row level security;
 alter table public.replies enable row level security;
 
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on table public.wrappeds to authenticated;
+grant select, delete on table public.replies to authenticated;
+revoke all on table public.wrappeds from anon;
+revoke all on table public.replies from anon;
+
 drop policy if exists "owner_all_wrappeds" on public.wrappeds;
 create policy "owner_all_wrappeds"
   on public.wrappeds
@@ -167,8 +173,8 @@ $$;
 -- 3) submit_wrapped_reply: friend writes a short Christmas reply back.
 create or replace function public.submit_wrapped_reply(
   p_slug text,
-  p_passcode text default null,
-  p_message text
+  p_message text,
+  p_passcode text default null
 )
 returns jsonb
 language plpgsql
