@@ -1,0 +1,138 @@
+import { useRef, useState } from 'react'
+import { Download, ImageIcon, X } from 'lucide-react'
+import { toPng } from 'html-to-image'
+import type { ThemeId, WrappedPayload } from '../../types/wrapped'
+import { THEMES } from '../../lib/themes'
+import { fmtHour, fmtNumber } from '../../lib/utils'
+
+export default function KeepsakeCard({ payload, theme }: { payload: WrappedPayload; theme: ThemeId }) {
+  const stats = payload.stats!
+  const cardRef = useRef<HTMLDivElement>(null)
+  const [friendPhoto, setFriendPhoto] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(false)
+  const year = typeof stats.year === 'number' ? stats.year : 2026
+
+  function onPickPhoto(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setFriendPhoto(URL.createObjectURL(file))
+  }
+
+  async function savePng() {
+    if (!cardRef.current || busy) return
+    setBusy(true)
+    setError(false)
+    try {
+      const dataUrl = await toPng(cardRef.current, {
+        pixelRatio: 2,
+        backgroundColor: THEMES[theme].bg,
+        cacheBust: true,
+      })
+      const a = document.createElement('a')
+      a.href = dataUrl
+      a.download = `wrapped-${year}-keepsake.png`
+      a.click()
+    } catch {
+      setError(true)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="mt-8">
+      <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.28em] text-[var(--wv-muted)]">the keepsake</p>
+
+      <div
+        ref={cardRef}
+        className="wv-keepsake-frame relative rounded-2xl p-5"
+        style={{ background: THEMES[theme].bg, color: THEMES[theme].fg }}
+      >
+        <div className="flex items-baseline justify-between font-mono text-[10px] uppercase tracking-[0.25em]" style={{ color: THEMES[theme].muted }}>
+          <span>wrapped &amp; vault</span>
+          <span>{year}</span>
+        </div>
+
+        {/* polaroids */}
+        <div className="mt-4 flex gap-4">
+          {payload.photos.hero ? (
+            <figure className="wv-polaroid w-1/2 -rotate-2">
+              <img src={payload.photos.hero.url} alt="us" className="aspect-[4/5] w-full object-cover" />
+              <figcaption className="pt-1.5 text-center font-mono text-[10px] lowercase tracking-[0.14em] text-neutral-500">
+                {payload.photos.hero.caption || 'us'}
+              </figcaption>
+            </figure>
+          ) : null}
+
+          <figure className={'wv-polaroid w-1/2 ' + (payload.photos.hero ? 'rotate-2' : '-rotate-1 mx-auto')}>
+            {friendPhoto ? (
+              <img src={friendPhoto} alt="you" className="aspect-[4/5] w-full object-cover" />
+            ) : (
+              <div className="flex aspect-[4/5] w-full items-center justify-center bg-neutral-100">
+                <div className="flex flex-col items-center gap-1.5 text-neutral-400">
+                  <ImageIcon className="h-5 w-5" strokeWidth={1.5} />
+                  <span className="font-mono text-[9px] lowercase tracking-widest">you, here</span>
+                </div>
+              </div>
+            )}
+            <figcaption className="pt-1.5 text-center font-mono text-[10px] lowercase tracking-[0.14em] text-neutral-500">you</figcaption>
+          </figure>
+        </div>
+
+        {/* receipt stats */}
+        <div className="mt-5 font-mono text-[11px]">
+          <div className="wv-receipt-rule" />
+          {[
+            ['texts exchanged', fmtNumber(stats.totalMessages)],
+            ['longest streak', `${stats.longestStreakDays} days`],
+            ['peak hour', fmtHour(stats.peakHour)],
+            ['made', `${payload.meNickname} & ${payload.friendNickname}`],
+          ].map(([k, v]) => (
+            <div key={k}>
+              <div className="flex justify-between py-1.5">
+                <span className="opacity-60">{k}</span>
+                <span>{v}</span>
+              </div>
+              <div className="wv-receipt-rule" />
+            </div>
+          ))}
+          <p className="mt-3 text-center text-[12px] font-medium lowercase tracking-[0.3em]" style={{ color: THEMES[theme].accent }}>
+            merry christmas
+          </p>
+        </div>
+      </div>
+
+      {/* controls (outside the captured card) */}
+      <div className="mt-4 flex flex-col gap-3">
+        {friendPhoto ? (
+          <div className="flex items-center justify-between rounded-xl border border-[var(--wv-line)] px-4 py-2.5">
+            <span className="font-mono text-[10px] text-[var(--wv-muted)]">your photo stays in this browser</span>
+            <button onClick={() => setFriendPhoto(null)} className="flex items-center gap-1 font-mono text-[10px] text-[var(--wv-muted)]">
+              <X className="h-3 w-3" /> remove
+            </button>
+          </div>
+        ) : (
+          <label className="flex h-12 cursor-pointer items-center justify-center gap-2 rounded-full border border-dashed border-[var(--wv-line)] text-sm text-[var(--wv-muted)]">
+            <ImageIcon className="h-4 w-4" />
+            Add your photo &amp; save the card
+            <input type="file" accept="image/*" className="hidden" onChange={onPickPhoto} />
+          </label>
+        )}
+
+        <button
+          onClick={savePng}
+          disabled={busy}
+          className="flex h-12 items-center justify-center gap-2 rounded-full bg-[var(--wv-accent)] text-sm font-semibold text-[var(--wv-bg)] disabled:opacity-50"
+        >
+          <Download className="h-4 w-4" />
+          {busy ? 'rendering…' : 'Save as PNG'}
+        </button>
+        {error ? <p className="text-center font-mono text-[10px] text-red-400">Export failed — try a different photo.</p> : null}
+        <p className="text-center font-mono text-[9px] text-[var(--wv-muted)]">
+          export happens in your browser · nothing is uploaded
+        </p>
+      </div>
+    </div>
+  )
+}

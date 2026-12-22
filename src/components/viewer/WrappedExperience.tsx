@@ -1,0 +1,117 @@
+import { useEffect, useRef, useState } from 'react'
+import type { WrappedPayload, WrappedRecord } from '../../types/wrapped'
+import ThemeScope from '../shared/ThemeScope'
+import PasscodeGate from './PasscodeGate'
+import WrappedDeck from './WrappedDeck'
+import CommitHeatmap, { DaySheet } from './CommitHeatmap'
+import QuoteQuiz from './QuoteQuiz'
+import LetterView from './LetterView'
+import ReplyBox from './ReplyBox'
+
+export type Stage = 'cover' | 'act1' | 'act2' | 'act3' | 'act4'
+
+const STAGE_ACT: Record<Stage, number> = { cover: 0, act1: 1, act2: 2, act3: 3, act4: 4 }
+
+interface Props {
+  record: WrappedRecord
+  mode: 'live' | 'preview'
+  /** controlled stage (admin phone preview) */
+  stage?: Stage
+  onStageChange?: (s: Stage) => void
+  /** live only — passcode retained from unlock, used for the reply box */
+  replyHandler?: (message: string) => Promise<void>
+}
+
+/**
+ * The full 4-act friend experience. Used by /w/:slug (live) and the admin
+ * phone preview (controlled stage, no gate).
+ */
+export default function WrappedExperience({ record, mode, stage: stageProp, onStageChange, replyHandler }: Props) {
+  const [internalStage, setInternalStage] = useState<Stage>('cover')
+  const [dayOpen, setDayOpen] = useState<string | null>(null)
+  const stage = stageProp ?? internalStage
+  const setStage = onStageChange ?? setInternalStage
+  const scrollRef = useRef<HTMLDivElement>(null)
+
+  const payload: WrappedPayload = record.payload
+  const year = typeof payload.stats?.year === 'number' ? payload.stats.year : 2026
+
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ top: 0 })
+  }, [stage, dayOpen])
+
+  function restart() {
+    setStage('act1')
+  }
+
+  const act = STAGE_ACT[stage]
+
+  return (
+    <ThemeScope theme={payload.theme} className="relative h-full">
+      {/* act chrome */}
+      {stage !== 'cover' ? (
+        <header className="relative z-10 flex h-11 items-center justify-between border-b border-[var(--wv-line)] bg-[var(--wv-bg)] px-4">
+          <div className="flex min-w-0 items-baseline gap-2">
+            <span className="truncate text-sm font-semibold text-[var(--wv-fg)]">{payload.friendNickname || payload.friendName || 'a friend'}</span>
+            <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-[var(--wv-muted)]">{year} wrapped</span>
+          </div>
+          <div className="flex items-center gap-1">
+            {[1, 2, 3, 4].map((n) => (
+              <span key={n} className={'h-1 w-4 rounded-full ' + (act >= n ? 'bg-[var(--wv-accent)]' : 'bg-[var(--wv-line)]')} />
+            ))}
+          </div>
+        </header>
+      ) : null}
+
+      {/* scrolling stage area */}
+      <div ref={scrollRef} className={'wv-scroll h-full overflow-y-auto ' + (stage === 'cover' ? 'overflow-hidden' : '')}>
+        <div key={stage} className={'min-h-full ' + (stage === 'cover' ? 'h-full' : 'wv-fade-in')}>
+          {stage === 'cover' ? (
+            <PasscodeGate
+              heroUrl={payload.photos.hero?.url}
+              heroCaption={payload.photos.hero?.caption}
+              friendName={payload.friendName}
+              teaser={payload.photos.hero?.caption ?? 'Made from our year'}
+              year={payload.stats?.year ?? year}
+              onBegin={() => setStage('act1')}
+            />
+          ) : stage === 'act1' ? (
+            <WrappedDeck payload={payload} onDone={() => setStage('act2')} />
+          ) : stage === 'act2' ? (
+            <CommitHeatmap
+              payload={payload}
+              onContinue={() => setStage('act3')}
+              onOpenDay={(date) => setDayOpen(date)}
+            />
+          ) : stage === 'act3' ? (
+            <QuoteQuiz payload={payload} onDone={() => setStage('act4')} />
+          ) : (
+            <LetterView
+              payload={payload}
+              onRestart={restart}
+              replySlot={
+                mode === 'live' && replyHandler ? (
+                  <ReplyBox onSubmit={replyHandler} />
+                ) : null
+              }
+            />
+          )}
+        </div>
+      </div>
+
+      {/* day sheet overlay */}
+      {dayOpen && payload.stats ? (
+        <DaySheet
+          date={dayOpen}
+          count={payload.stats.dailyCounts[dayOpen] ?? 0}
+          annotation={payload.annotations.find((a) => a.date === dayOpen)}
+          onContinue={() => {
+            setDayOpen(null)
+            setStage('act3')
+          }}
+          onClose={() => setDayOpen(null)}
+        />
+      ) : null}
+    </ThemeScope>
+  )
+}

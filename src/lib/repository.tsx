@@ -1,0 +1,382 @@
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import type { FriendReply, PublicMeta, WrappedPayload, WrappedRecord } from '../types/wrapped'
+import { isSupabaseConfigured, requireSupabase } from './supabase'
+import { randomToken } from './utils'
+
+export type RepoMode = 'supabase' | 'local'
+
+export interface UnlockResult {
+  ok: boolean
+  wrongPasscode?: boolean
+  payload?: WrappedPayload | null
+  wrappedId?: string
+}
+
+export interface Repository {
+  mode: RepoMode
+  // auth
+  signIn(email: string, password: string): Promise<void>
+  signOut(): Promise<void>
+  currentEmail(): string | null
+  enterDemoAdmin(): void
+  onAuthChange(cb: (email: string | null) => void): () => void
+  // owner crud
+  list(): Promise<WrappedRecord[]>
+  save(record: WrappedRecord): Promise<void>
+  remove(id: string): Promise<void>
+  // public viewer
+  getMeta(slug: string): Promise<PublicMeta>
+  unlock(slug: string, passcode: string | null): Promise<UnlockResult>
+  submitReply(slug: string, passcode: string | null, message: string): Promise<void>
+  // replies inbox (owner)
+  listReplies(wrappedId: string): Promise<FriendReply[]>
+  removeReply(reply: FriendReply): Promise<void>
+  // media
+  uploadPhoto(blob: Blob, type: string): Promise<string>
+  hashPasscode(plain: string): Promise<string>
+}
+
+// ------------------------------ local fallback ------------------------------
+
+const LS_WRAPPEDS = 'wv:wrappeds'
+const LS_REPLIES = 'wv:replies'
+const LS_DEMO_ADMIN = 'wv:demo-admin'
+
+function lsRead<T>(key: string, fallback: T): T {
+  try {
+    const v = localStorage.getItem(key)
+    return v ? (JSON.parse(v) as T) : fallback
+  } catch {
+    return fallback
+  }
+}
+
+async function sha256Hex(value: string): Promise<string> {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`wv:${value}`))
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(reader.result as string)
+    reader.onerror = () => reject(new Error('Could not read file'))
+    reader.readAsDataURL(blob)
+  })
+}
+
+class LocalRepository implements Repository {
+  mode = 'local' as const
+
+  signIn(): Promise<void> {
+    return Promise.reject(new Error('Demo mode uses "Enter Demo Admin" instead of email login'))
+  }
+  signOut(): Promise<void> {
+    localStorage.removeItem(LS_DEMO_ADMIN)
+    return Promise.resolve()
+  }
+  currentEmail(): string | null {
+    return localStorage.getItem(LS_DEMO_ADMIN) === '1' ? 'demo admin (this browser)' : null
+  }
+  enterDemoAdmin(): void {
+    localStorage.setItem(LS_DEMO_ADMIN, '1')
+  }
+  onAuthChange(cb: (email: string | null) => void): () => void {
+    const handler = () => cb(this.currentEmail())
+    window.addEventListener('storage', handler)
+    return () => window.removeEventListener('storage', handler)
+  }
+
+  private readAll(): WrappedRecord[] {
+    return lsRead<WrappedRecord[]>(LS_WRAPPEDS, [])
+  }
+  private writeAll(list: WrappedRecord[]): void {
+    try {
+      localStorage.setItem(LS_WRAPPEDS, JSON.stringify(list))
+    } catch {
+      throw new Error('Browser storage is full — remove a photo or a wrapped first.')
+    }
+  }
+
+  async list(): Promise<WrappedRecord[]> {
+    return this.readAll().sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1))
+  }
+
+  async save(record: WrappedRecord): Promise<void> {
+    const list = this.readAll()
+    const idx = list.findIndex((r) => r.id === record.id)
+    if (idx >= 0) list[idx] = record
+    else list.push(record)
+    this.writeAll(list)
+  }
+
+  async remove(id: string): Promise<void> {
+    this.writeAll(this.readAll().filter((r) => r.id !== id))
+    const replies = lsRead<Record<string, FriendReply[]>>(LS_REPLIES, {})
+    delete replies[id]
+    localStorage.setItem(LS_REPLIES, JSON.stringify(replies))
+  }
+
+  private bySlug(slug: string): WrappedRecord | undefined {
+    return this.readAll().find((r) => r.slug === slug.toLowerCase())
+  }
+
+  async getMeta(slug: string): Promise<PublicMeta> {
+    const rec = this.bySlug(slug)
+    if (!rec || rec.status !== 'published') return { exists: false, requiresPasscode: false, friendName: '', theme: rec?.payload.theme ?? 'editorial', heroTeaser: '' }
+    return {
+      exists: true,
+      requiresPasscode: rec.hasPasscode,
+      friendName: rec.friendName,
+      theme: rec.payload.theme,
+      heroTeaser: rec.payload.photos.hero?.caption ?? 'Made from our year',
+      heroPhoto: rec.payload.photos.hero?.url ?? null,
+    }
+  }
+
+  async unlock(slug: string, passcode: string | null): Promise<UnlockResult> {
+    const rec = this.bySlug(slug)
+    if (!rec || rec.status !== 'published') return { ok: false }
+    if (rec.hasPasscode) {
+      if (!passcode) return { ok: true, wrongPasscode: undefined, payload: null, wrappedId: rec.id }
+      const hash = await sha256Hex(passcode)
+      if (hash !== rec.passcodeHash) return { ok: true, wrongPasscode: true, payload: null, wrappedId: rec.id }
+    }
+    return { ok: true, payload: rec.payload, wrappedId: rec.id }
+  }
+
+  async submitReply(slug: string, passcode: string | null, message: string): Promise<void> {
+    const rec = this.bySlug(slug)
+    if (!rec || rec.status !== 'published') throw new Error('Wrapped not available')
+    if (rec.hasPasscode) {
+      const hash = passcode ? await sha256Hex(passcode) : ''
+      if (!passcode || hash !== rec.passcodeHash) throw new Error('Wrong passcode')
+    }
+    const replies = lsRead<Record<string, FriendReply[]>>(LS_REPLIES, {})
+    const list = replies[rec.id] ?? []
+    list.push({ id: randomToken(10), wrappedId: rec.id, message: message.slice(0, 1000), createdAt: new Date().toISOString() })
+    replies[rec.id] = list
+    localStorage.setItem(LS_REPLIES, JSON.stringify(replies))
+  }
+
+  async listReplies(wrappedId: string): Promise<FriendReply[]> {
+    return lsRead<Record<string, FriendReply[]>>(LS_REPLIES, {})[wrappedId] ?? []
+  }
+
+  async removeReply(reply: FriendReply): Promise<void> {
+    const replies = lsRead<Record<string, FriendReply[]>>(LS_REPLIES, {})
+    replies[reply.wrappedId] = (replies[reply.wrappedId] ?? []).filter((r) => r.id !== reply.id)
+    localStorage.setItem(LS_REPLIES, JSON.stringify(replies))
+  }
+
+  async uploadPhoto(blob: Blob): Promise<string> {
+    return blobToDataUrl(blob)
+  }
+
+  async hashPasscode(plain: string): Promise<string> {
+    return sha256Hex(plain)
+  }
+}
+
+// ------------------------------ supabase -----------------------------------
+
+interface WrappedRow {
+  id: string
+  slug: string
+  friend_name: string
+  status: 'draft' | 'published'
+  has_passcode: boolean
+  passcode_hash: string | null
+  payload: WrappedPayload
+  created_at: string
+  updated_at: string
+}
+
+function rowToRecord(row: WrappedRow): WrappedRecord {
+  return {
+    id: row.id,
+    slug: row.slug,
+    friendName: row.friend_name,
+    status: row.status,
+    hasPasscode: row.has_passcode,
+    passcodeHash: row.passcode_hash,
+    payload: row.payload,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  }
+}
+
+class SupabaseRepository implements Repository {
+  mode = 'supabase' as const
+
+  async signIn(email: string, password: string): Promise<void> {
+    const { error } = await requireSupabase().auth.signInWithPassword({ email, password })
+    if (error) throw error
+  }
+  async signOut(): Promise<void> {
+    await requireSupabase().auth.signOut()
+  }
+  currentEmail(): string | null {
+    return null // async session handled by the provider
+  }
+  enterDemoAdmin(): void {
+    /* supabase mode: no demo admin */
+  }
+  onAuthChange(cb: (email: string | null) => void): () => void {
+    const client = requireSupabase()
+    const { data } = client.auth.onAuthStateChange((_event, session) => {
+      cb(session?.user?.email ?? null)
+    })
+    client.auth.getSession().then(({ data: s }) => cb(s.session?.user?.email ?? null)).catch(() => cb(null))
+    return () => data.subscription.unsubscribe()
+  }
+
+  async list(): Promise<WrappedRecord[]> {
+    const { data, error } = await requireSupabase()
+      .from('wrappeds')
+      .select('id, slug, friend_name, status, has_passcode, passcode_hash, payload, created_at, updated_at')
+      .order('updated_at', { ascending: false })
+    if (error) throw error
+    return (data ?? []).map(rowToRecord)
+  }
+
+  async save(record: WrappedRecord): Promise<void> {
+    const client = requireSupabase()
+    const { data: user } = await client.auth.getUser()
+    if (!user.user) throw new Error('Not signed in')
+    const { error } = await client.from('wrappeds').upsert(
+      {
+        id: record.id,
+        owner_id: user.user.id,
+        slug: record.slug.toLowerCase(),
+        friend_name: record.friendName,
+        status: record.status,
+        has_passcode: record.hasPasscode,
+        passcode_hash: record.passcodeHash ?? null,
+        payload: record.payload,
+        created_at: record.createdAt,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'id' },
+    )
+    if (error) throw error
+  }
+
+  async remove(id: string): Promise<void> {
+    const { error } = await requireSupabase().from('wrappeds').delete().eq('id', id)
+    if (error) throw error
+  }
+
+  async getMeta(slug: string): Promise<PublicMeta> {
+    const { data, error } = await requireSupabase().rpc('get_wrapped_meta', { p_slug: slug.toLowerCase() })
+    if (error) throw error
+    const meta = data as PublicMeta
+    return meta ?? { exists: false, requiresPasscode: false, friendName: '', theme: 'editorial', heroTeaser: '' }
+  }
+
+  async unlock(slug: string, passcode: string | null): Promise<UnlockResult> {
+    const { data, error } = await requireSupabase().rpc('unlock_wrapped', {
+      p_slug: slug.toLowerCase(),
+      p_passcode: passcode ?? null,
+    })
+    if (error) throw error
+    const res = data as { exists?: boolean; requires_passcode?: boolean; payload?: WrappedPayload | null; wrapped_id?: string; wrong?: boolean } | null
+    if (!res || !res.exists) return { ok: false }
+    if (res.payload === null || res.payload === undefined) {
+      return { ok: true, wrongPasscode: !!res.wrong, payload: null, wrappedId: res.wrapped_id }
+    }
+    return { ok: true, payload: res.payload, wrappedId: res.wrapped_id }
+  }
+
+  async submitReply(slug: string, passcode: string | null, message: string): Promise<void> {
+    const { data, error } = await requireSupabase().rpc('submit_wrapped_reply', {
+      p_slug: slug.toLowerCase(),
+      p_passcode: passcode ?? null,
+      p_message: message,
+    })
+    if (error) throw error
+    const res = data as { ok?: boolean } | null
+    if (!res?.ok) throw new Error('Could not send reply')
+  }
+
+  async listReplies(wrappedId: string): Promise<FriendReply[]> {
+    const { data, error } = await requireSupabase()
+      .from('replies')
+      .select('id, wrapped_id, message, created_at')
+      .eq('wrapped_id', wrappedId)
+      .order('created_at', { ascending: false })
+    if (error) throw error
+    return (data ?? []).map((r: { id: string; wrapped_id: string; message: string; created_at: string }) => ({
+      id: r.id,
+      wrappedId: r.wrapped_id,
+      message: r.message,
+      createdAt: r.created_at,
+    }))
+  }
+
+  async removeReply(reply: FriendReply): Promise<void> {
+    const { error } = await requireSupabase().from('replies').delete().eq('id', reply.id)
+    if (error) throw error
+  }
+
+  async uploadPhoto(blob: Blob, type: string): Promise<string> {
+    const client = requireSupabase()
+    const { data: userData } = await client.auth.getUser()
+    if (!userData.user) throw new Error('Not signed in')
+    const ext = type.includes('webp') ? 'webp' : 'jpg'
+    const path = `${userData.user.id}/${Date.now()}-${randomToken(6)}.${ext}`
+    const { error } = await client.storage.from('wrapped-photos').upload(path, blob, { contentType: type })
+    if (error) throw error
+    const { data } = client.storage.from('wrapped-photos').getPublicUrl(path)
+    return data.publicUrl
+  }
+
+  async hashPasscode(plain: string): Promise<string> {
+    const { data, error } = await requireSupabase().rpc('hash_passcode', { p_plain: plain })
+    if (error) throw error
+    return data as string
+  }
+}
+
+// ------------------------------ provider -----------------------------------
+
+function createRepository(): Repository {
+  return isSupabaseConfigured ? new SupabaseRepository() : new LocalRepository()
+}
+
+export interface RepoContextValue {
+  repo: Repository
+  mode: RepoMode
+  email: string | null
+  authed: boolean
+  refreshAuth(): void
+}
+
+const RepoContext = createContext<RepoContextValue | null>(null)
+
+export function RepoProvider({ children }: { children: ReactNode }) {
+  const repo = useMemo(createRepository, [])
+  const [email, setEmail] = useState<string | null>(() => repo.currentEmail())
+
+  useEffect(() => {
+    if (repo.mode === 'supabase') {
+      return repo.onAuthChange((e) => setEmail(e))
+    }
+    return undefined
+  }, [repo])
+
+  const value: RepoContextValue = {
+    repo,
+    mode: repo.mode,
+    email,
+    authed: email !== null,
+    refreshAuth: () => setEmail(repo.currentEmail()),
+  }
+  return <RepoContext.Provider value={value}>{children}</RepoContext.Provider>
+}
+
+export function useRepo(): RepoContextValue {
+  const ctx = useContext(RepoContext)
+  if (!ctx) throw new Error('useRepo must be used inside RepoProvider')
+  return ctx
+}
