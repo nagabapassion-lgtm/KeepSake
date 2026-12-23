@@ -35,6 +35,14 @@ before finishing its turn. Keep entries short, factual, and newest-first.
 
 ---
 
+## 2026-12-23 · session-agent (Z.ai) · keepsake PNG export rewritten as a deterministic canvas renderer — text no longer drifts out of place
+- **Root cause of the drifting words**: the export used `html-to-image`'s `toPng` on the live DOM node, which re-renders the card inside an SVG `<foreignObject>`. Three failure modes compounded: (1) webfont faces (JetBrains Mono — the whole card, footer line included — inherits `--font-mono`) were re-embedded per export and often raced/failed, so fallback fonts with different metrics shifted wraps and alignment; (2) `cacheBust: true` appends a query string to `blob:` URLs, which browsers refuse to re-fetch — the friend's locally-picked photo could vanish mid-render; (3) output size depended on the capturing phone's screen. No UI was changed — the on-screen card and controls are identical.
+- **New `src/lib/keepsakeRender.ts`**: draws the card directly on a canvas at a fixed 330px logical width @3x (990px-wide PNG), independent of device. Fonts (`document.fonts.load` for JetBrains Mono 400 9/10/11px + 500 12px) are awaited **before any measuring**; letter-spacing is drawn char-by-char (no `ctx.letterSpacing` dependency); photos decode via fetch→blob (CORS-safe with Supabase storage; `blob:`/`data:` pass straight through, nothing to cache-bust); captions wrap to two lines like the DOM `figcaption` (lowercase, ellipsized only past two lines); receipt values wrap/ellipsize instead of overflowing; dashed rules replicate `border-top: dashed` ([3,3]); export is a transparent rounded-corner PNG. Geometry mirrors KeepsakeCard.tsx + `.wv-polaroid`/`.wv-receipt-rule` and was verified against the live DOM (computed font-family/weight/tracking, footer IS mono — it inherits the receipt's `font-mono` wrapper).
+- **`KeepsakeCard.tsx`**: `savePng` now calls `renderKeepsakePng(...)` and downloads the returned Blob (object URL revoked after 4s). Same busy/error UX, same filename. `html-to-image` is no longer imported anywhere — the dependency can be dropped from package.json at the next cleanup (left in place to avoid lockfile churn).
+- **Dev-only harness** `scripts/keepsake-render-test.html` (not part of the build): renders 4 cases (porcelain mock numbers + placeholder, aurora with data-URL photo, editorial no-hero single polaroid, evergreen long-caption/long-nickname) through the real renderer for visual regression checks against the live card at `/w/maya-test`.
+- Verification: `tsc -b` clean, `npx vite build` green, `npm run test:parser` 34/34; harness renders all cases without CORS/taint errors; full E2E on the mock (`/w/maya-test`): gate → deck → grid → quiz → act 4 → **Save as PNG** produced a PNG that, viewed side-by-side with the live DOM card, matches header tracking, polaroid frames/rotation/2-line captions, receipt rows and accent footer exactly; busy state resolves with no export error and no console errors.
+- Known follow-ups (not built): drop the now-unused `html-to-image` dependency; QR share code; per-wrapped OG images; brute-force throttle on the passcode RPC; "opened" analytics.
+
 ## 2026-12-23 · session-agent (Z.ai) · reply card visible below the letter, owner uploads the keepsake photo, WhatsApp OG card automated, auto grid messages self-heal
 - **Reply card ("say something back")** was invisible in previews and buried inside the letter card. Now: its own floating card (`ReplyBox.tsx`) rendered **immediately below the letter card** (`LetterView.tsx` moved the slot out of the card), and `WrappedExperience.tsx` renders it in preview modes too — with sending disabled and a "preview — replies send from the live link" pill, so the owner sees the real flow in the studio preview and owner preview. Live links send as before (`submit_wrapped_reply` RPC unchanged). **No schema changes.**
 - **Owner uploads the photo for their card** (was: the friend had to pick one): new `payload.photos.friend` (`types/wrapped.ts`) uploaded in the **Letter & publish** tab right below the letter ("photo for their card") via `compressImage` + storage; it fills the keepsake's "you" polaroid (`KeepsakeCard.tsx`), the friend goes straight to *Save as PNG*, and can still swap in their own locally (their local pick wins).
@@ -95,15 +103,3 @@ before finishing its turn. Keep entries short, factual, and newest-first.
 ## 2026-12-22 · repo commits by owner · pushed to github.com/nagabapassion-lgtm/Our-Wrapped
 - `4e97a65` feat: add core functionality for Wrapped & Vault application (the delivered build, synced to git).
 - `c0e701c` feat: enhance admin functionality with password recovery and error handling — `PasswordRecovery.tsx` (new), `LoginGate`, `AdminPage`, `AdminLayout`, `DashboardList`, `WrappedStudio`, `PhotosTab`, `repository.tsx` (Session-based auth, `getSession`/`resetPassword`/`updatePassword`, auth loading + recovery mode), `supabase.ts` (env trimming), `schema.sql` (grants + RPC param order), `vite.config.ts` (optimizeDeps), `package.json` (lucide-react pinned to 1.94.0).
-
-## 2026-12-23 · Copilot CLI · KeepSake rebrand and studio flow cleanup
-- Renamed the app across UI, metadata, manifest, README, package metadata, comments, and the WhatsApp share image.
-- Removed the act-4 theme switcher; made the New Year PNG phrase more expressive.
-- Simplified story cards to horizontal hide/show controls and removed the computed stat snapshot.
-- Added numbered current-step guidance and a next-step action to the studio flow.
-- No schema changes.
-
-## 2026-12-23 · Copilot CLI · fixed deployment build blockers
-- Removed unused lucide-react imports from the chat import UI and home page.
-- Verified the production build and parser tests.
-- No schema changes.

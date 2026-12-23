@@ -1,0 +1,91 @@
+<!doctype html>
+<!--
+  Dev-only harness: renders the keepsake PNG (keepsakeRender.ts) against the
+  mock server's numbers so the canvas output can be compared with the real
+  DOM card at /w/maya-test. Not part of the app build.
+  Run: mock server (54321) + vite dev (3000), open /scripts/keepsake-render-test.html
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>keepsake render harness</title>
+    <style>
+      body { background: #9aa3ad; font-family: system-ui; padding: 24px; display: flex; flex-wrap: wrap; gap: 28px; }
+      figure { margin: 0; }
+      figcaption { font-size: 12px; color: #111; margin-bottom: 6px; font-weight: 600; }
+      img { width: 330px; box-shadow: 0 10px 30px rgba(0,0,0,.35); display: block; }
+      #status { position: fixed; top: 8px; left: 8px; font: 600 12px monospace; color: #0f0; background: #000; padding: 4px 8px; }
+    </style>
+  </head>
+  <body>
+    <div id="status">loading…</div>
+    <script type="module">
+      // same webfonts the app registers — metrics must match the real card
+      import '@fontsource/jetbrains-mono/400.css'
+      import '@fontsource/inter/500.css'
+      import { renderKeepsakePng } from '/src/lib/keepsakeRender.ts'
+
+      const HERO = 'http://localhost:54321/storage/v1/object/public/wrapped-photos/mock/hero.svg'
+      const status = document.getElementById('status')
+
+      // fake friend photo: gradient + shapes → data URL (tests the data: path)
+      function fakePhoto() {
+        const c = document.createElement('canvas')
+        c.width = 480
+        c.height = 600
+        const g = c.getContext('2d')
+        const grad = g.createLinearGradient(0, 0, 480, 600)
+        grad.addColorStop(0, '#e9b44c')
+        grad.addColorStop(1, '#7a3b8f')
+        g.fillStyle = grad
+        g.fillRect(0, 0, 480, 600)
+        g.fillStyle = 'rgba(255,255,255,0.85)'
+        g.beginPath()
+        g.arc(240, 230, 90, 0, Math.PI * 2)
+        g.fill()
+        g.fillStyle = '#2b2b2b'
+        g.font = '700 64px system-ui'
+        g.textAlign = 'center'
+        g.fillText(':)', 240, 252)
+        return c.toDataURL('image/png')
+      }
+
+      const CASES = [
+        { label: 'porcelain · maya-test numbers · hero + placeholder you', theme: 'porcelain', hero: { url: HERO, caption: 'the year, roughly' }, you: null, me: 'You', friend: 'Maya' },
+        { label: 'aurora · hero + you photo (data URL)', theme: 'aurora', hero: { url: HERO, caption: 'the year, roughly' }, you: { url: fakePhoto(), caption: 'you' }, me: 'You', friend: 'Sam' },
+        { label: 'editorial · light card · no hero (single centered polaroid)', theme: 'editorial', hero: null, you: { url: fakePhoto(), caption: 'new year’s eve' }, me: 'You', friend: 'Sam' },
+        { label: 'evergreen · long nicknames (made-row wrap test)', theme: 'evergreen', hero: { url: HERO, caption: 'a really really long caption that must ellipsize inside the frame' }, you: { url: fakePhoto(), caption: 'you' }, me: 'Theodocia', friend: 'Bartholomew' },
+      ]
+
+      const YEAR = 2026
+      const STATS = { totalMessages: 18426, longestStreakDays: 61, peakHour: 20 }
+
+      for (const c of CASES) {
+        try {
+          const blob = await renderKeepsakePng({
+            theme: c.theme,
+            year: YEAR,
+            totalMessages: STATS.totalMessages,
+            longestStreakDays: STATS.longestStreakDays,
+            peakHour: STATS.peakHour,
+            meNickname: c.me,
+            friendNickname: c.friend,
+            hero: c.hero,
+            you: c.you,
+          })
+          const fig = document.createElement('figure')
+          const cap = document.createElement('figcaption')
+          cap.textContent = c.label
+          const img = document.createElement('img')
+          img.src = URL.createObjectURL(blob)
+          fig.append(cap, img)
+          document.body.append(fig)
+        } catch (err) {
+          status.textContent = 'FAIL: ' + (err && err.message)
+          throw err
+        }
+      }
+      status.textContent = 'OK — ' + CASES.length + ' renders'
+    </script>
+  </body>
+</html>

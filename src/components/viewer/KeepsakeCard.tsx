@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react'
-import { Download, ImageIcon, Sparkles, X } from 'lucide-react'
-import { toPng } from 'html-to-image'
+import { Download, ImageIcon, X } from 'lucide-react'
 import type { ThemeId, WrappedPayload } from '../../types/wrapped'
 import { THEMES } from '../../lib/themes'
 import { fmtHour, fmtNumber } from '../../lib/utils'
+import { renderKeepsakePng } from '../../lib/keepsakeRender'
 
 export default function KeepsakeCard({ payload, theme }: { payload: WrappedPayload; theme: ThemeId }) {
   const stats = payload.stats!
@@ -24,20 +24,31 @@ export default function KeepsakeCard({ payload, theme }: { payload: WrappedPaylo
     setFriendPhoto(URL.createObjectURL(file))
   }
 
+  // Rendered on a canvas (keepsakeRender.ts) — the old html-to-image capture
+  // re-rendered the DOM in a foreignObject where fonts/letter-spacing drift,
+  // cacheBust broke blob: photo URLs, and output size depended on the screen.
   async function savePng() {
     if (!cardRef.current || busy) return
     setBusy(true)
     setError(false)
     try {
-      const dataUrl = await toPng(cardRef.current, {
-        pixelRatio: 2,
-        backgroundColor: THEMES[theme].card,
-        cacheBust: true,
+      const blob = await renderKeepsakePng({
+        theme,
+        year,
+        totalMessages: stats.totalMessages,
+        longestStreakDays: stats.longestStreakDays,
+        peakHour: stats.peakHour,
+        meNickname: payload.meNickname,
+        friendNickname: payload.friendNickname,
+        hero: payload.photos.hero ?? null,
+        you: youPhoto ? { url: youPhoto, caption: youCaption } : null,
       })
+      const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
-      a.href = dataUrl
+      a.href = url
       a.download = `wrapped-${year}-keepsake.png`
       a.click()
+      setTimeout(() => URL.revokeObjectURL(url), 4000)
     } catch {
       setError(true)
     } finally {
@@ -55,7 +66,7 @@ export default function KeepsakeCard({ payload, theme }: { payload: WrappedPaylo
         style={{ background: THEMES[theme].card, color: THEMES[theme].fg }}
       >
         <div className="flex items-baseline justify-between font-mono text-[10px] uppercase tracking-[0.25em]" style={{ color: THEMES[theme].muted }}>
-          <span>KeepSake</span>
+          <span>wrapped &amp; vault</span>
           <span>{year}</span>
         </div>
 
@@ -102,11 +113,9 @@ export default function KeepsakeCard({ payload, theme }: { payload: WrappedPaylo
               <div className="wv-receipt-rule" />
             </div>
           ))}
-          <div className="mt-4 flex items-center justify-center gap-2" style={{ color: THEMES[theme].accent }}>
-            <Sparkles className="h-4 w-4 flex-none" strokeWidth={1.5} />
-            <p className="text-[13px] font-semibold uppercase tracking-[0.26em]">Happy New Year</p>
-            <Sparkles className="h-4 w-4 flex-none" strokeWidth={1.5} />
-          </div>
+          <p className="mt-3 text-center text-[12px] font-medium lowercase tracking-[0.3em]" style={{ color: THEMES[theme].accent }}>
+            happy new year
+          </p>
         </div>
       </div>
 
