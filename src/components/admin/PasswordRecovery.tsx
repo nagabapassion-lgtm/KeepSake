@@ -72,7 +72,7 @@ export default function PasswordRecovery() {
         >
           {busy ? 'Updating…' : 'Update password'}
         </button>
-        <p className="mt-4 flex items-center justify-center gap-1.5 font-mono text-[9px] uppercase tracking-widest text-slate-400">
+        <p className="mt-4 flex items-center justify-center gap-1.5 text-[9px] font-medium uppercase tracking-widest text-slate-400">
           <ShieldCheck className="h-3 w-3" /> secure account recovery
         </p>
       </form>

@@ -1,4 +1,4 @@
-import type { ParsedChatResult, WrappedPayload, WrappedStats } from '../types/wrapped'
+import type { ParsedChatResult, SpikeAnnotation, WrappedPayload, WrappedStats } from '../types/wrapped'
 
 /** Map a raw parser result onto the me/friend roles that get persisted. */
 export function mapParsedStats(
@@ -65,4 +65,27 @@ export function createEmptyPayload(): WrappedPayload {
     letter: '',
     song: null,
   }
+}
+
+/**
+ * Seed one auto-picked highlight message per active day (parser's pick),
+ * merged on top of whatever the owner already annotated by hand — existing
+ * annotations always win, auto picks only fill the empty days.
+ */
+export function seedDayAnnotations(
+  parsed: ParsedChatResult,
+  meName: string,
+  friendName: string,
+  meNick: string,
+  friendNick: string,
+  existing: SpikeAnnotation[],
+): SpikeAnnotation[] {
+  const byDate = new Map<string, SpikeAnnotation>()
+  for (const a of existing) byDate.set(a.date, a)
+  for (const h of parsed.dayHighlights) {
+    if (byDate.has(h.date)) continue
+    const by = h.sender === meName ? meNick : h.sender === friendName ? friendNick : h.sender.split(' ')[0]
+    byDate.set(h.date, { date: h.date, title: '', caption: h.text, auto: true, by })
+  }
+  return [...byDate.values()].sort((a, b) => (a.date < b.date ? -1 : 1))
 }

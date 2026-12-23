@@ -23,10 +23,35 @@ before finishing its turn. Keep entries short, factual, and newest-first.
    `npm run test:parser` must pass.
 5. Supabase schema changes go in `supabase/schema.sql` (idempotent — safe to re-run)
    and need a note in the entry telling owners to re-run it.
-6. The demo (`/w/demo`) must always work with zero setup.
-7. Append your entry to this file. Do not rewrite or reorder previous entries.
+6. Supabase env vars (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`) are REQUIRED —
+   without them the app shows a setup screen. There is no demo/localStorage mode.
+7. The public RPCs return **snake_case** keys (`requires_passcode`, `friend_name`…).
+   `repository.tsx` normalizes them to the camelCase app types — keep that mapping in
+   sync if you touch `supabase/schema.sql` RPC output shapes.
+8. To E2E-test the friend journey without a live project:
+   `node scripts/mock-supabase-server.mjs` + `.env.local` pointing at
+   `http://localhost:54321` (slugs: `maya-test` passcode `spring2026`, `no-lock`).
+9. Append your entry to this file. Do not rewrite or reorder previous entries.
 
 ---
+
+## 2026-12-23 · session-agent (Z.ai) · brand favicon + OG share card, auto day-highlight messages, sans-first typography, centered floating deck
+- **Favicon + share metadata** (`index.html`, `public/`): the uploaded keepsake SVG is now the real favicon — shipped as `favicon.svg` + `favicon-16/32.png` + `favicon.ico` (16/32/48) + `apple-touch-icon.png` (180) + `icon-192/512.png` + `site.webmanifest` (theme #2563eb, app names). Full WhatsApp/OpenGraph/Twitter card wired (og:title/description/image 1200×630 with dimensions+alt) — `og-image.png` is a generated share card (logo, wordmark, tagline, faint commit-grid motif). **After deploy make og:image absolute — see the new step 3.1b in GO-LIVE-CHECKLIST.md** (WhatsApp only reliably renders absolute URLs).
+- **Commit grid auto-messages** (parser → studio → viewer): `parseWhatsAppChat` now returns `dayHighlights` — one auto-picked "nice message of the day" per active day. Criteria (documented in `chatParser.ts`): eligible = 20–200 chars, ≥3 words, letters, no links, no media, not a bare laugh; scored by laughter/emoji reply landing within 2 min (+2), reply bursts (+1.2), questions (+1), capped exclamations, 60–140-char readability sweet-spot; shallow days fall back to their longest 2-word line. Applying an import in the studio now seeds one annotation per day (`seedDayAnnotations` in `statsMap.ts` — existing manual annotations always win) with `auto: true` + the sender's nickname; the grid tab shows the count + "clear auto picks", and the friend's DaySheet renders them as an accent-bordered quote with "— <nickname>, that day". Parser tests extended 29→34.
+- **Typography — sans first**: Inter everywhere human-readable (eyebrows, labels, hints, notes, buttons in viewer + admin); JetBrains Mono now reserved for machine data only (heatmap grid internals, counts/dates/slug/URL/passcode fields, the keepsake receipt, the studio's computed snapshot). Files touched: every viewer component + admin tabs/layouts + pages.
+- **Viewer deck rework** (`WrappedDeck.tsx`, `WrappedExperience.tsx`, `index.css`): fixed the real centering bug — the stage wrapper was `min-h-full`, so the deck's `h-full` chain collapsed and cards + arrows sat pinned to the top (exactly the user's screenshot). The experience shell is now a flex column (`flex h-full flex-col`, scroll area `flex-1 min-h-0`), so act 1 truly centers. Cards are floating (`.wv-float-card` layered elevation + accent halo) and swiping lands a small transition (360 ms strip slide + per-card scale 0.93→1 / fade 0.4→1). Act header is centered and pushed down (`pt-[calc(env(safe-area-inset-top,0px)+14px)]`). Verified E2E on the mock (card centerY 411/viewport 844, arrows fully visible) + VLM visual pass on both light/dark themes.
+- Mock harness: `mock-supabase-server.mjs` payload now carries an `auto: true` day highlight so the quote rendering is E2E-testable.
+- Verified: `tsc -b` clean, `npm run build` green, `npm run test:parser` 34/34, favicon/og/manifest served 200 by the dev server. **No schema changes — nothing to re-run.**
+- Known follow-ups (not built): QR share code, per-wrapped OG images, brute-force throttle on the passcode RPC, "opened" analytics.
+
+## 2026-12-23 · session-agent (Z.ai) · passcode-gate fix, theme painting fix, card deck redesign, demo mode removed
+- **Fixed the "link isn't available" passcode bug** (root cause, `repository.tsx`): the SQL RPCs return snake_case keys (`requires_passcode`, `friend_name`, `hero_teaser`, `hero_photo`) but the client read camelCase — so `requiresPasscode` was always `undefined`, the passcode gate NEVER rendered, and the viewer fell straight into the "not available" screen. `getMeta`/`unlock` now normalize both spellings (+ theme-id guard against unknown ids). **No schema re-run needed — this works against the database you already have.** The gate now says "enter the passcode they shared with you" and hardens the input (no autocapitalize/spellcheck).
+- **Fixed "the theme doesn't come out the way it is being previewed / some themes are invisible"** (`ThemeScope.tsx`): act content never painted the theme background, so light themes (Porcelain, Editorial) rendered dark ink on the phone shell's black — invisible. ThemeScope now always paints `bg-[var(--wv-bg)]` + `text-[var(--wv-fg)]` itself, so every theme looks identical on the admin preview and on the friend's phone.
+- **Act 1 redesigned as centered swipeable cards** (`WrappedDeck.tsx`): the "first words" are centered inside a real card (rounded, bordered, shadowed), one card at a time, swipe or keyboard arrows as before — plus always-visible arrow buttons (‹ ›) and dots at the bottom; the last card's arrow becomes the accent "continue" button into Act 2.
+- **Demo mode removed entirely** (user is live on Supabase): deleted `LocalRepository`/localStorage fallback, `sampleData.ts`, `/w/demo`, "Enter demo admin", "Load sample chat", demo banners/links in `AdminLayout`/`DashboardList`/`HomePage`/`LoginGate`/`ChatImportTab`; `main.tsx` gates the app behind `RequireSupabase` — missing env vars now show a setup screen instead of a demo.
+- New dev-only harness `scripts/mock-supabase-server.mjs` (mirrors the real RPC wire format incl. snake_case + CORS for supabase-js `content-profile` header) — used to E2E-verify the whole friend journey: gate renders → wrong passcode rejected → correct unlocks → centered cards + arrows → heatmap + day sheets + finale tile → quiz 3/3 → letter + theme switcher (real backgrounds) → reply "Sent".
+- Verified: `tsc -b` clean, `npm run build` green, `npm run test:parser` 29/29, viewer + admin browser pass. **No schema changes — nothing to re-run.**
+- Known follow-ups (not built): QR share code, per-wrapped OG images, brute-force throttle on the passcode RPC, "opened" analytics.
 
 ## 2026-12-23 · session-agent (Z.ai) · New Year rebrand, blue/clay/glass UI, 5 themes, chat vault, preview fixes
 - Adopted the GitHub repo state first (password recovery, session handling, error states, lucide-react pin 1.94.0) — no work was lost.

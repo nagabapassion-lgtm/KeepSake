@@ -12,17 +12,19 @@ import '@fontsource/jetbrains-mono/700.css'
 
 import './index.css'
 import App from './App'
-import { RepoProvider } from './lib/repository'
+import { RepoProvider, RequireSupabase } from './lib/repository'
 import { ToastProvider } from './components/shared/Toast'
 
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
   <React.StrictMode>
-    <BrowserRouter>
-      <RepoProvider>
-        <ToastProvider>
-          <App />
-        </ToastProvider>
-      </RepoProvider>
-    </BrowserRouter>
+    <RequireSupabase>
+      <BrowserRouter>
+        <RepoProvider>
+          <ToastProvider>
+            <App />
+          </ToastProvider>
+        </RepoProvider>
+      </BrowserRouter>
+    </RequireSupabase>
   </React.StrictMode>,
 )

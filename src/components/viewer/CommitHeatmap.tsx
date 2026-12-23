@@ -174,9 +174,9 @@ export function DaySheet({
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[var(--wv-line)]" />
         <div className="flex items-start justify-between">
           <div>
-            <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-[var(--wv-muted)]">{fmtDate(date)}</p>
+            <p className="text-[10px] uppercase tracking-[0.25em] text-[var(--wv-muted)]">{fmtDate(date)}</p>
             <p className="mt-1 font-mono text-3xl text-[var(--wv-fg)]">{count}</p>
-            <p className="font-mono text-[10px] text-[var(--wv-muted)]">messages</p>
+            <p className="text-[10px] text-[var(--wv-muted)]">messages</p>
           </div>
           <button onClick={onClose} aria-label="Close day" className="rounded-full border border-[var(--wv-line)] p-2 text-[var(--wv-muted)]">
             <X className="h-4 w-4" />
@@ -185,8 +185,21 @@ export function DaySheet({
 
         {annotation ? (
           <div className="mt-4 border-t border-[var(--wv-line)] pt-4">
-            <p className="text-lg font-semibold leading-snug text-[var(--wv-fg)]">{annotation.title}</p>
-            {annotation.caption ? <p className="mt-1 text-sm leading-relaxed text-[var(--wv-muted)]">{annotation.caption}</p> : null}
+            {annotation.title ? (
+              <p className="text-lg font-semibold leading-snug text-[var(--wv-fg)]">{annotation.title}</p>
+            ) : null}
+            {annotation.caption ? (
+              annotation.auto ? (
+                <blockquote className={annotation.title ? 'mt-3 border-l-2 border-[var(--wv-accent)] pl-4' : 'border-l-2 border-[var(--wv-accent)] pl-1'}>
+                  <p className="text-[17px] font-medium leading-[1.5] text-[var(--wv-fg)]">“{annotation.caption}”</p>
+                  {annotation.by ? (
+                    <footer className="mt-2 text-xs text-[var(--wv-muted)]">— {annotation.by}, that day</footer>
+                  ) : null}
+                </blockquote>
+              ) : (
+                <p className="mt-1 text-sm leading-relaxed text-[var(--wv-muted)]">{annotation.caption}</p>
+              )
+            ) : null}
             {annotation.photoUrl ? (
               <div className="mt-3 overflow-hidden rounded-xl border border-[var(--wv-line)]">
                 <img src={annotation.photoUrl} alt={annotation.title} className="aspect-[4/3] w-full object-cover" />
@@ -220,7 +233,7 @@ export default function CommitHeatmap({ payload, onContinue, onOpenDay }: {
   if (!stats) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-3 px-10 text-center">
-        <p className="font-mono text-xs uppercase tracking-[0.25em] text-[var(--wv-muted)]">act 2</p>
+        <p className="text-xs uppercase tracking-[0.25em] text-[var(--wv-muted)]">act 2</p>
         <p className="text-lg text-[var(--wv-fg)]">The year in commits</p>
         <p className="text-sm text-[var(--wv-muted)]">Import a chat in the studio to shade this grid.</p>
       </div>
@@ -232,7 +245,7 @@ export default function CommitHeatmap({ payload, onContinue, onOpenDay }: {
   return (
     <div className="flex h-full flex-col px-5 py-6">
       <div className="mb-5">
-        <p className="font-mono text-[11px] uppercase tracking-[0.28em] text-[var(--wv-muted)]">act 2 · the year in commits</p>
+        <p className="text-[11px] font-medium uppercase tracking-[0.28em] text-[var(--wv-muted)]">act 2 · the year in commits</p>
         <h2 className="mt-2 text-[26px] font-semibold tracking-tight">Every day we talked.</h2>
         <p className="mt-1 text-sm leading-relaxed text-[var(--wv-muted)]">
           Shaded by message count. Tap a day — the dotted ones hold a memory.

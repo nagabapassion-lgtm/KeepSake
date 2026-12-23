@@ -141,5 +141,36 @@ const emojiChat = `12/05/2026, 21:00 - Maya: this is fine 🔥🔥
   check('words: no laughter terms', !words.some((w) => ['haha', 'lmao', 'lol'].includes(w)), words)
 }
 
+// --- 11. Per-day auto highlight picks ---------------------------------------
+const highlightChat = `12/05/2026, 21:00 - Maya: what time does the night market open this weekend
+12/05/2026, 21:01 - Alex: seven but honestly by the time we get there it will be eight
+12/05/2026, 21:02 - Maya: hahahaha ok ok
+13/05/2026, 22:00 - Alex: omg ok ok ok
+13/05/2026, 22:01 - Maya: what
+13/05/2026, 22:02 - Maya: what what
+14/05/2026, 09:00 - Maya: check this out https://example.com/very/long/link
+14/05/2026, 09:01 - Alex: sending you the full itinerary for our trip tomorrow morning`
+{
+  const r = parseWhatsAppChat(highlightChat, { year: 'all' })
+  const byDay = new Map(r.dayHighlights.map((h) => [h.date, h]))
+  check('highlights: one per active day', r.dayHighlights.length === 3, r.dayHighlights.map((h) => h.date))
+  check(
+    'highlights: laughter-followed line wins the day',
+    byDay.get('2026-05-12')?.text === 'seven but honestly by the time we get there it will be eight',
+    byDay.get('2026-05-12'),
+  )
+  check(
+    'highlights: shallow day falls back to its longest line',
+    byDay.get('2026-05-13')?.text === 'omg ok ok ok',
+    byDay.get('2026-05-13'),
+  )
+  check(
+    'highlights: URL messages never win',
+    byDay.get('2026-05-14')?.text === 'sending you the full itinerary for our trip tomorrow morning',
+    byDay.get('2026-05-14'),
+  )
+  check('highlights: sender attributed', byDay.get('2026-05-12')?.sender === 'Alex' && byDay.get('2026-05-14')?.sender === 'Alex')
+}
+
 console.log(failures === 0 ? '\nAll parser tests passed.' : `\n${failures} test(s) FAILED.`)
 process.exit(failures === 0 ? 0 : 1)

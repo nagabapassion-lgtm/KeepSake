@@ -14,6 +14,13 @@ export interface DayCount {
   count: number
 }
 
+/** Auto-picked "nice message of the day" used to seed grid annotations. */
+export interface DayMessage {
+  date: string // YYYY-MM-DD
+  sender: string // raw sender name from the export
+  text: string // squashed, length-capped message body
+}
+
 export interface EmojiStat {
   emoji: string
   count: number
@@ -61,6 +68,8 @@ export interface ParsedChatResult {
   dateRangeStart: string | null
   dateRangeEnd: string | null
   years: number[]
+  /** One auto-selected highlight message per active day (see parser). */
+  dayHighlights: DayMessage[]
 }
 
 // --------------------------- persisted payload ------------------------------
@@ -75,6 +84,10 @@ export interface SpikeAnnotation {
   title: string
   caption?: string
   photoUrl?: string
+  /** true = auto-picked day highlight seeded by the parser (editable, removable) */
+  auto?: boolean
+  /** nickname attribution shown under an auto highlight ("— Free Bird") */
+  by?: string
 }
 
 export interface QuizItem {

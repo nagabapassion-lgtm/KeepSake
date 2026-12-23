@@ -28,14 +28,14 @@ export default function ReplyBox({ onSubmit }: { onSubmit: (message: string) => 
           <Heart className="h-5 w-5" />
         </span>
         <p className="text-sm font-semibold text-[var(--wv-fg)]">Sent — happy New Year.</p>
-        <p className="font-mono text-[10px] text-[var(--wv-muted)]">your words, delivered to the vault</p>
+        <p className="text-[10px] font-medium text-[var(--wv-muted)]">your words, delivered to the vault</p>
       </div>
     )
   }
 
   return (
     <div className="mt-8">
-      <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.28em] text-[var(--wv-muted)]">say something back</p>
+      <p className="mb-3 text-[11px] font-medium uppercase tracking-[0.28em] text-[var(--wv-muted)]">say something back</p>
       <div className="wv-surface rounded-2xl p-4">
         <textarea
           value={text}
@@ -55,7 +55,7 @@ export default function ReplyBox({ onSubmit }: { onSubmit: (message: string) => 
             {sending ? 'sending…' : 'send'}
           </button>
         </div>
-        {error ? <p className="mt-2 font-mono text-[10px] text-red-400">Could not send — try again.</p> : null}
+        {error ? <p className="mt-2 text-[10px] font-medium text-red-400">Could not send — try again.</p> : null}
       </div>
     </div>
   )

@@ -55,7 +55,7 @@ export default function QuizCuratorTab({ payload, update, parsed, meName, friend
       {/* candidates pool */}
       <div className="flex flex-col rounded-xl border border-neutral-200 bg-white">
         <div className="border-b border-neutral-100 p-3">
-          <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.15em] text-neutral-400">
+          <p className="mb-2 text-[10px] font-medium uppercase tracking-[0.15em] text-neutral-400">
             candidates {parsed ? `(${pool.length})` : '— import a chat to surface these'}
           </p>
           <div className="flex gap-2">
@@ -124,7 +124,7 @@ export default function QuizCuratorTab({ payload, update, parsed, meName, friend
       {/* active quiz list */}
       <div className="flex flex-col rounded-xl border border-neutral-200 bg-white">
         <div className="flex items-center justify-between border-b border-neutral-100 p-3">
-          <p className="font-mono text-[10px] uppercase tracking-[0.15em] text-neutral-400">
+          <p className="text-[10px] font-medium uppercase tracking-[0.15em] text-neutral-400">
             quiz list
             <span className={'ml-2 rounded-full px-2 py-0.5 text-[10px] ' + (quiz.length >= 5 && quiz.length <= 7 ? 'bg-emerald-50 text-emerald-600' : 'bg-amber-50 text-amber-600')}>
               {quiz.length} of 5–7

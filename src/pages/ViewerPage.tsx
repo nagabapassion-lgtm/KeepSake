@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { Eye, Gift } from 'lucide-react'
-import { buildDemoWrapped } from '../lib/sampleData'
 import { useRepo } from '../lib/repository'
 import type { PublicMeta, WrappedRecord } from '../types/wrapped'
 import PhoneShell from '../components/shared/PhoneShell'
@@ -14,18 +13,14 @@ type Phase = 'loading' | 'notfound' | 'gate' | 'owner' | 'ready'
 export default function ViewerPage() {
   const { slug = '' } = useParams()
   const { repo } = useRepo()
-  const isDemo = slug === 'demo'
 
-  const [phase, setPhase] = useState<Phase>(isDemo ? 'ready' : 'loading')
+  const [phase, setPhase] = useState<Phase>('loading')
   const [meta, setMeta] = useState<PublicMeta | null>(null)
   const [record, setRecord] = useState<WrappedRecord | null>(null)
   const [passcode, setPasscode] = useState<string | null>(null)
 
-  const demoRecord = useMemo(() => (isDemo ? buildDemoWrapped() : null), [isDemo])
-
   // fetch public meta (never the payload) for real slugs
   useEffect(() => {
-    if (isDemo) return
     let cancelled = false
     repo
       .getMeta(slug)
@@ -71,21 +66,13 @@ export default function ViewerPage() {
     return () => {
       cancelled = true
     }
-  }, [slug, repo, isDemo])
-
-  if (isDemo && demoRecord) {
-    return (
-      <PhoneShell>
-        <WrappedExperience record={demoRecord} mode="live" replyHandler={demoReplyHandler} />
-      </PhoneShell>
-    )
-  }
+  }, [slug, repo])
 
   if (phase === 'loading') {
     return (
       <PhoneShell>
-        <div className="flex h-full items-center justify-center bg-[var(--wv-card)]">
-          <p className="font-mono text-xs uppercase tracking-[0.3em] text-[var(--wv-muted)]">loading…</p>
+        <div className="flex h-full items-center justify-center bg-[#0b1020]">
+          <p className="text-xs font-medium uppercase tracking-[0.3em] text-[#9db0d6]">loading…</p>
         </div>
       </PhoneShell>
     )
@@ -99,7 +86,7 @@ export default function ViewerPage() {
             <Gift className="h-7 w-7 text-[var(--wv-accent)]" strokeWidth={1.5} />
           </div>
           <p className="text-lg font-semibold text-[var(--wv-fg)]">This wrapped isn&apos;t available.</p>
-          <p className="font-mono text-xs leading-relaxed text-[var(--wv-muted)]">
+          <p className="text-xs font-medium leading-relaxed text-[var(--wv-muted)]">
             the link may be wrong, or it isn&apos;t published yet
           </p>
         </ThemeScope>
@@ -176,12 +163,4 @@ export default function ViewerPage() {
   }
 
   return null
-}
-
-/** Demo replies are kept purely in this browser (localStorage). */
-async function demoReplyHandler(message: string): Promise<void> {
-  const key = 'wv:demo-replies'
-  const list: Array<{ message: string; createdAt: string }> = JSON.parse(localStorage.getItem(key) ?? '[]')
-  list.push({ message, createdAt: new Date().toISOString() })
-  localStorage.setItem(key, JSON.stringify(list))
 }

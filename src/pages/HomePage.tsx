@@ -29,12 +29,6 @@ export default function HomePage() {
           >
             Open the studio <ArrowRight className="h-4 w-4" />
           </Link>
-          <Link
-            to="/w/demo"
-            className="flex h-12 items-center justify-center gap-2 rounded-full border border-white/15 bg-white/5 text-sm font-medium text-[#eef4ff] backdrop-blur-md"
-          >
-            See the demo wrapped
-          </Link>
         </div>
 
         <div className="mt-10 flex items-center justify-center gap-2">
@@ -48,7 +42,7 @@ export default function HomePage() {
           ))}
         </div>
 
-        <p className="mt-6 flex items-center justify-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-[#9db0d6]">
+        <p className="mt-6 flex items-center justify-center gap-2 text-[10px] font-medium uppercase tracking-[0.2em] text-[#9db0d6]">
           <ShieldCheck className="h-3.5 w-3.5" />
           chats parsed locally in your browser
         </p>

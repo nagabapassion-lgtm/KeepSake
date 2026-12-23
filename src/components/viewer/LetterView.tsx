@@ -40,7 +40,7 @@ export default function LetterView({
 
       <ThemeScope theme={theme} className="min-h-full bg-[var(--wv-bg)] text-[var(--wv-fg)]">
       <div className="px-7 pb-10 pt-4">
-        <p className="font-mono text-[11px] uppercase tracking-[0.28em] text-[var(--wv-muted)]">act 4 · the letter</p>
+        <p className="text-[11px] font-medium uppercase tracking-[0.28em] text-[var(--wv-muted)]">act 4 · the letter</p>
 
         {paragraphs.length > 0 ? (
           <div className="mt-4 space-y-5">
@@ -62,7 +62,7 @@ export default function LetterView({
               className="aspect-square w-full rounded-2xl border border-[var(--wv-line)] object-cover"
             />
             {payload.photos.closing.caption ? (
-              <figcaption className="mt-2 text-center font-mono text-[10px] uppercase tracking-[0.22em] text-[var(--wv-muted)]">
+              <figcaption className="mt-2 text-center text-[10px] font-medium uppercase tracking-[0.22em] text-[var(--wv-muted)]">
                 {payload.photos.closing.caption}
               </figcaption>
             ) : null}
@@ -87,7 +87,7 @@ export default function LetterView({
             </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-semibold text-[var(--wv-fg)]">{payload.song.title}</span>
-              <span className="block truncate font-mono text-[11px] text-[var(--wv-muted)]">{payload.song.artist}</span>
+              <span className="block truncate text-[11px] font-medium text-[var(--wv-muted)]">{payload.song.artist}</span>
             </span>
             <ExternalLink className="h-4 w-4 flex-none text-[var(--wv-muted)]" />
           </a>
@@ -98,13 +98,13 @@ export default function LetterView({
         {replySlot}
 
         <footer className="mt-10 flex flex-col items-center gap-3 border-t border-[var(--wv-line)] pt-6 text-center">
-          <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-[var(--wv-muted)]">
+          <p className="text-[10px] font-medium uppercase tracking-[0.3em] text-[var(--wv-muted)]">
             wrapped &amp; vault · {year}
             {payload.stats ? ` · ${fmtNumber(payload.stats.totalMessages)} messages` : ''}
           </p>
           <button
             onClick={onRestart}
-            className="flex items-center gap-2 rounded-full border border-[var(--wv-line)] px-4 py-2 font-mono text-[11px] text-[var(--wv-muted)]"
+            className="flex items-center gap-2 rounded-full border border-[var(--wv-line)] px-4 py-2 text-[11px] font-medium text-[var(--wv-muted)]"
           >
             <RotateCcw className="h-3.5 w-3.5" /> replay
           </button>

@@ -42,7 +42,7 @@ export default function KeepsakeCard({ payload, theme }: { payload: WrappedPaylo
 
   return (
     <div className="mt-8">
-      <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.28em] text-[var(--wv-muted)]">the keepsake</p>
+      <p className="mb-3 text-[11px] font-medium uppercase tracking-[0.28em] text-[var(--wv-muted)]">the keepsake</p>
 
       <div
         ref={cardRef}
@@ -107,8 +107,8 @@ export default function KeepsakeCard({ payload, theme }: { payload: WrappedPaylo
       <div className="mt-4 flex flex-col gap-3">
         {friendPhoto ? (
           <div className="flex items-center justify-between rounded-xl border border-[var(--wv-line)] px-4 py-2.5">
-            <span className="font-mono text-[10px] text-[var(--wv-muted)]">your photo stays in this browser</span>
-            <button onClick={() => setFriendPhoto(null)} className="flex items-center gap-1 font-mono text-[10px] text-[var(--wv-muted)]">
+            <span className="text-[10px] font-medium text-[var(--wv-muted)]">your photo stays in this browser</span>
+            <button onClick={() => setFriendPhoto(null)} className="flex items-center gap-1 text-[10px] font-medium text-[var(--wv-muted)]">
               <X className="h-3 w-3" /> remove
             </button>
           </div>
@@ -128,8 +128,8 @@ export default function KeepsakeCard({ payload, theme }: { payload: WrappedPaylo
           <Download className="h-4 w-4" />
           {busy ? 'rendering…' : 'Save as PNG'}
         </button>
-        {error ? <p className="text-center font-mono text-[10px] text-red-400">Export failed — try a different photo.</p> : null}
-        <p className="text-center font-mono text-[9px] text-[var(--wv-muted)]">
+        {error ? <p className="text-center text-[10px] font-medium text-red-400">Export failed — try a different photo.</p> : null}
+        <p className="text-center text-[9px] font-medium text-[var(--wv-muted)]">
           export happens in your browser · nothing is uploaded
         </p>
       </div>

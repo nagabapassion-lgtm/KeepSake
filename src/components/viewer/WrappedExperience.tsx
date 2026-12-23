@@ -47,13 +47,14 @@ export default function WrappedExperience({ record, mode, stage: stageProp, onSt
   const act = STAGE_ACT[stage]
 
   return (
-    <ThemeScope theme={payload.theme} className="relative h-full">
-      {/* act chrome */}
+    <ThemeScope theme={payload.theme} className="relative flex h-full flex-col">
+      {/* act chrome — centered + pushed down a touch so the cards sit in the
+          true vertical center of the screen */}
       {stage !== 'cover' ? (
-        <header className="relative z-10 flex h-11 items-center justify-between border-b border-[var(--wv-line)] bg-[var(--wv-bg)] px-4">
+        <header className="relative z-10 flex flex-none flex-col items-center gap-1.5 border-b border-[var(--wv-line)] bg-[var(--wv-bg)] px-4 pb-2.5 pt-[calc(env(safe-area-inset-top,0px)+14px)]">
           <div className="flex min-w-0 items-baseline gap-2">
             <span className="truncate text-sm font-semibold text-[var(--wv-fg)]">{payload.friendNickname || payload.friendName || 'a friend'}</span>
-            <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-[var(--wv-muted)]">{year} wrapped</span>
+            <span className="text-[9px] font-medium uppercase tracking-[0.2em] text-[var(--wv-muted)]">{year} wrapped</span>
           </div>
           <div className="flex items-center gap-1">
             {[1, 2, 3, 4].map((n) => (
@@ -63,9 +64,11 @@ export default function WrappedExperience({ record, mode, stage: stageProp, onSt
         </header>
       ) : null}
 
-      {/* scrolling stage area */}
-      <div ref={scrollRef} className={'wv-scroll h-full overflow-y-auto ' + (stage === 'cover' ? 'overflow-hidden' : '')}>
-        <div key={stage} className={'min-h-full ' + (stage === 'cover' ? 'h-full' : 'wv-fade-in')}>
+      {/* scrolling stage area — flex-1 so it fills the space below the chrome */}
+      <div ref={scrollRef} className={'wv-scroll min-h-0 flex-1 overflow-y-auto ' + (stage === 'cover' ? 'overflow-hidden' : '')}>
+        {/* cover + act 1 are fixed-height stages (h-full so the deck can center
+            vertically); acts 2–4 grow with content and scroll */}
+        <div key={stage} className={'min-h-full ' + (stage === 'cover' || stage === 'act1' ? 'h-full' : 'wv-fade-in')}>
           {stage === 'cover' ? (
             <PasscodeGate
               heroUrl={payload.photos.hero?.url}

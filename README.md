@@ -9,16 +9,19 @@ Chat .txt  ──parsed 100% in your browser──▶  sanitized stats, quotes, 
                        import · curate · write  │  ───▶   passcode gate → 4 acts → keepsake PNG
 ```
 
-## Quick start (zero setup)
+## Quick start
+
+The app runs on Supabase — connect it first (~5 minutes, see **[GO-LIVE-CHECKLIST.md](./GO-LIVE-CHECKLIST.md)**):
 
 ```bash
 npm install
+cp .env.example .env.local   # fill VITE_SUPABASE_URL + VITE_SUPABASE_ANON_KEY
 npm run dev
 ```
 
-No env vars needed — the app boots in **demo mode**: click **Enter demo admin**, use **Load sample chat** or open **/w/demo**. Everything lives in your browser's localStorage.
+Without the env vars the app shows a setup screen instead of running (there is no demo/localStorage mode anymore).
 
-> Going live with Supabase + sharing with friends? Follow **[GO-LIVE-CHECKLIST.md](./GO-LIVE-CHECKLIST.md)** — ~20 minutes, start to finish.
+> Going live + sharing with friends? Follow **[GO-LIVE-CHECKLIST.md](./GO-LIVE-CHECKLIST.md)** — ~20 minutes, start to finish.
 
 ## Configure Supabase (go live)
 
@@ -32,7 +35,7 @@ No env vars needed — the app boots in **demo mode**: click **Enter demo admin*
    VITE_SUPABASE_ANON_KEY=<anon key>
    ```
 
-5. `npm run dev` — the studio now requires your email login; demo banner disappears.
+5. `npm run dev` — the studio requires your email login.
 
 ## Deploy (Vercel)
 
@@ -60,14 +63,14 @@ src/
   lib/
     chatParser.ts      # full WhatsApp parser (Android/iOS, multi-line, DD/MM vs MM/DD)
     statsMap.ts         # parser result -> persisted me/friend stats
-    sampleData.ts       # deterministic sample chat + /w/demo builder
-    repository.tsx      # Supabase + localStorage fallback (auto-detected)
+    repository.tsx      # Supabase-only repo (RPC wire-format normalization lives here)
     imageCompress.ts    # canvas resize/compress
     themes.ts           # aurora / porcelain / obsidian / editorial / evergreen tokens
   components/viewer/   # PasscodeGate, WrappedDeck, CommitHeatmap, QuoteQuiz, LetterView, KeepsakeCard…
   components/admin/    # DashboardList, WrappedStudio (6 tabs), PhonePreview
 supabase/schema.sql    # tables + RLS + SECURITY DEFINER RPCs + storage policies
 scripts/test-parser.mts
+scripts/mock-supabase-server.mjs   # dev-only harness: friend-journey E2E without a live project
 AGENTS.md              # change log — every agent appends here after changes
 ```
 
@@ -79,7 +82,7 @@ npm run test:parser   # 29 parser assertions: formats, media, system lines, medi
 
 ## The four acts (viewer)
 
-1. **Friendship wrapped** — 5 swipeable story cards (totals, split ratio, who texts first, reply medians, peak hours, streaks, emojis).
+1. **Friendship wrapped** — 5 centered story cards you swipe (or tap the arrows): totals, split ratio, who texts first, reply medians, peak hours, streaks, emojis.
 2. **Year in commits** — 7×53 GitHub-style 2026 heatmap shaded by real daily volume; annotated days hold memories; Dec 31 is the New Year finale tile.
 3. **Who said it?** — 5–7 curated quotes with dates, reveal notes and a score.
 4. **Letter & keepsake** — your New Year letter, photos, song, theme switcher, and the "add your photo & save PNG" card.

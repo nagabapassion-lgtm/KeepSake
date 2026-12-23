@@ -15,8 +15,8 @@ export default function PhotosTab({ payload, update, repo }: Props) {
 
   async function upload(file: File, slot: 'hero' | 'closing') {
     try {
-      const { blob, type, dataUrl } = await compressImage(file)
-      const url = repo.mode === 'local' ? dataUrl : await repo.uploadPhoto(blob, type)
+      const { blob, type } = await compressImage(file)
+      const url = await repo.uploadPhoto(blob, type)
       const asset: PhotoAsset = { url }
       const existing = slot === 'hero' ? payload.photos.hero : payload.photos.closing
       if (existing?.caption) asset.caption = existing.caption
@@ -31,7 +31,7 @@ export default function PhotosTab({ payload, update, repo }: Props) {
     const asset = slot === 'hero' ? payload.photos.hero : payload.photos.closing
     return (
       <div>
-        <p className="font-mono text-[10px] uppercase tracking-[0.15em] text-neutral-400">{title}</p>
+        <p className="text-[10px] font-medium uppercase tracking-[0.15em] text-neutral-400">{title}</p>
         <p className="mt-0.5 text-[11px] text-neutral-400">{hint}</p>
         {asset ? (
           <div className="mt-2">
@@ -66,7 +66,7 @@ export default function PhotosTab({ payload, update, repo }: Props) {
         ) : (
           <label className="mt-2 flex h-44 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-neutral-200 text-neutral-400">
             <ImagePlus className="h-5 w-5" />
-            <span className="font-mono text-[10px] uppercase tracking-widest">upload photo</span>
+            <span className="text-[10px] font-medium uppercase tracking-widest">upload photo</span>
             <input type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0], slot)} />
           </label>
         )}

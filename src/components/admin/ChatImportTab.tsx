@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { CheckCircle2, CloudUpload, Database, FileText, LoaderCircle, ShieldCheck, Sparkles, Trash2, Upload } from 'lucide-react'
+import { CheckCircle2, CloudUpload, Database, FileText, LoaderCircle, ShieldCheck, Trash2, Upload } from 'lucide-react'
 import { parseWhatsAppChat, type ParseOptions } from '../../lib/chatParser'
-import { generateSampleChat } from '../../lib/sampleData'
 import { useRepo, type ChatUploadInfo } from '../../lib/repository'
 import type { ParsedChatResult } from '../../types/wrapped'
 import { fmtDate, fmtDateRange, fmtDuration, fmtNumber } from '../../lib/utils'
@@ -23,7 +22,6 @@ export default function ChatImportTab({ recordId, onApplied, hasStats }: Props) 
   const { repo } = useRepo()
   const [rawText, setRawText] = useState<string | null>(null)
   const [fileName, setFileName] = useState('')
-  const [autoParse, setAutoParse] = useState(false)
   const [dateFormat, setDateFormat] = useState<'auto' | 'dmY' | 'mdY'>('auto')
   const [year, setYear] = useState<number | 'all'>(2026)
   const [parsed, setParsed] = useState<ParsedChatResult | null>(null)
@@ -51,12 +49,11 @@ export default function ChatImportTab({ recordId, onApplied, hasStats }: Props) 
     }
   }, [repo, recordId])
 
-  function loadText(text: string, name: string, auto = false) {
+  function loadText(text: string, name: string) {
     setRawText(text)
     setFileName(name)
     setParsed(null)
     setError('')
-    setAutoParse(auto)
     setStoredDeleted(false)
   }
 
@@ -68,8 +65,7 @@ export default function ChatImportTab({ recordId, onApplied, hasStats }: Props) 
       setError('Could not read that file')
     }
   }
-
-  /** Store the raw source in the owner-only vault (Supabase table or localStorage). */
+  /** Store the raw source in the owner-only chat vault. */
   async function storeSource(text: string, messages: number, name: string) {
     setStoring(true)
     try {
@@ -113,14 +109,6 @@ export default function ChatImportTab({ recordId, onApplied, hasStats }: Props) 
     onApplied({ parsed, meName, friendName, year })
   }
 
-  // auto-parse once when the sample chat loads
-  useEffect(() => {
-    if (autoParse && rawText) {
-      setAutoParse(false)
-      runParse(rawText)
-    }
-  }, [autoParse, rawText])
-
   async function removeStored() {
     try {
       await repo.deleteChatUpload(recordId)
@@ -138,7 +126,7 @@ export default function ChatImportTab({ recordId, onApplied, hasStats }: Props) 
           <ShieldCheck className="h-4 w-4 flex-none text-blue-600" />
           Parsed locally in your browser — then the raw source is kept in your private vault.
         </p>
-        <p className="mt-1 pl-6 font-mono text-[10px] leading-relaxed text-slate-500">
+        <p className="mt-1 pl-6 text-[10px] font-medium leading-relaxed text-slate-500">
           the vault is owner-only (row level security) · friends only ever receive the sanitized stats · nothing is ever exposed on the public link
         </p>
       </div>
@@ -152,16 +140,16 @@ export default function ChatImportTab({ recordId, onApplied, hasStats }: Props) 
               {stored.filename} · {fmtNumber(stored.messages)} msgs · saved in vault {fmtDate(stored.savedAt.slice(0, 10))}
             </span>
           </p>
-          <button onClick={removeStored} title="Remove the stored source" className="flex flex-none items-center gap-1 font-mono text-[10px] text-emerald-700 underline">
+          <button onClick={removeStored} title="Remove the stored source" className="flex flex-none items-center gap-1 text-[10px] font-medium text-emerald-700 underline">
             <Trash2 className="h-3 w-3" /> remove
           </button>
         </div>
       ) : storing ? (
-        <div className="flex items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 font-mono text-[11px] text-blue-700">
+        <div className="flex items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-[11px] font-medium text-blue-700">
           <CloudUpload className="h-3.5 w-3.5 animate-pulse" /> saving chat source to the vault…
         </div>
       ) : storedDeleted ? (
-        <p className="rounded-xl border border-slate-200 bg-white/60 px-4 py-3 font-mono text-[11px] text-slate-500">
+        <p className="rounded-xl border border-slate-200 bg-white/60 px-4 py-3 text-[11px] font-medium text-slate-500">
           stored source removed — the wrapped itself is untouched
         </p>
       ) : null}
@@ -186,7 +174,7 @@ export default function ChatImportTab({ recordId, onApplied, hasStats }: Props) 
             <FileText className="h-6 w-6 text-slate-400" />
             <p className="text-sm font-medium text-slate-700">{fileName}</p>
             <p className="font-mono text-[10px] text-slate-400">{fmtNumber(rawText.length)} chars · in memory, ready to parse</p>
-            <button onClick={() => fileRef.current?.click()} className="mt-2 font-mono text-[11px] text-slate-500 underline">
+            <button onClick={() => fileRef.current?.click()} className="mt-2 text-[11px] font-medium text-slate-500 underline">
               choose a different file
             </button>
           </>
@@ -194,7 +182,7 @@ export default function ChatImportTab({ recordId, onApplied, hasStats }: Props) 
           <>
             <Upload className="h-6 w-6 text-slate-300" />
             <p className="text-sm font-medium text-slate-600">Drop your WhatsApp export here</p>
-            <p className="font-mono text-[10px] text-slate-400">.txt · Android or iOS export</p>
+            <p className="text-[10px] font-medium text-slate-400">.txt · Android or iOS export</p>
             <button onClick={() => fileRef.current?.click()} className="wv-btn-ghost mt-2 h-9 rounded-full px-4 text-xs font-medium">
               Browse files
             </button>
@@ -209,18 +197,10 @@ export default function ChatImportTab({ recordId, onApplied, hasStats }: Props) 
         />
       </div>
 
-      <button
-        onClick={() => loadText(generateSampleChat(), 'sample-2026.txt', true)}
-        className="wv-btn-ghost flex h-10 w-full items-center justify-center gap-2 rounded-full text-xs font-medium"
-      >
-        <Sparkles className="h-4 w-4 text-amber-500" />
-        Load sample chat instead
-      </button>
-
       {/* parse options */}
       <div className="grid grid-cols-2 gap-3">
         <label className="block">
-          <span className="font-mono text-[10px] uppercase tracking-[0.15em] text-slate-400">date order</span>
+          <span className="text-[10px] font-medium uppercase tracking-[0.15em] text-slate-400">date order</span>
           <select
             value={dateFormat}
             onChange={(e) => setDateFormat(e.target.value as 'auto' | 'dmY' | 'mdY')}
@@ -232,7 +212,7 @@ export default function ChatImportTab({ recordId, onApplied, hasStats }: Props) 
           </select>
         </label>
         <label className="block">
-          <span className="font-mono text-[10px] uppercase tracking-[0.15em] text-slate-400">year</span>
+          <span className="text-[10px] font-medium uppercase tracking-[0.15em] text-slate-400">year</span>
           <select
             value={String(year)}
             onChange={(e) => setYear(e.target.value === 'all' ? 'all' : Number(e.target.value))}
@@ -275,7 +255,7 @@ export default function ChatImportTab({ recordId, onApplied, hasStats }: Props) 
 
           {/* me/friend designation */}
           <div>
-            <p className="font-mono text-[10px] uppercase tracking-[0.15em] text-slate-400">who is who</p>
+            <p className="text-[10px] font-medium uppercase tracking-[0.15em] text-slate-400">who is who</p>
             <div className="mt-2 grid grid-cols-2 gap-3">
               <select
                 value={meName}

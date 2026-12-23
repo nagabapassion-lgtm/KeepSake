@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from 'react'
-import { Eye, EyeOff, Gift, LogIn, ShieldCheck } from 'lucide-react'
+import { Eye, EyeOff, Gift, LogIn } from 'lucide-react'
 import { useRepo } from '../../lib/repository'
 
 export default function LoginGate() {
-  const { repo, mode, setSession, refreshAuth } = useRepo()
+  const { repo, setSession } = useRepo()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -54,29 +54,9 @@ export default function LoginGate() {
           <Gift className="h-5 w-5 text-white" strokeWidth={1.5} />
         </div>
         <h1 className="mt-4 text-center text-xl font-semibold tracking-tight text-slate-900">wrapped &amp; vault</h1>
-        <p className="mt-1 text-center font-mono text-[10px] uppercase tracking-[0.25em] text-slate-400">the studio</p>
+        <p className="mt-1 text-center text-[10px] font-medium uppercase tracking-[0.25em] text-slate-400">the studio</p>
 
-        {mode === 'local' ? (
-          <div className="mt-8">
-            <p className="mb-4 text-center text-sm leading-relaxed text-slate-500">
-              No Supabase configured — running in <span className="font-medium text-slate-700">demo mode</span>. Everything is stored in this browser.
-            </p>
-            <button
-              onClick={() => {
-                repo.enterDemoAdmin()
-                void refreshAuth()
-              }}
-              className="wv-btn-primary flex h-11 w-full items-center justify-center gap-2 rounded-full text-sm font-semibold"
-            >
-              <LogIn className="h-4 w-4" />
-              Enter demo admin
-            </button>
-            <p className="mt-4 flex items-center justify-center gap-1.5 font-mono text-[9px] uppercase tracking-widest text-slate-400">
-              <ShieldCheck className="h-3 w-3" /> chats never leave this browser
-            </p>
-          </div>
-        ) : (
-          <form onSubmit={submit} className="mt-8 space-y-3">
+        <form onSubmit={submit} className="mt-8 space-y-3">
             <input
               type="email"
               placeholder="admin email"
@@ -117,12 +97,11 @@ export default function LoginGate() {
               type="button"
               onClick={requestReset}
               disabled={busy}
-              className="block w-full text-center font-mono text-[10px] uppercase tracking-widest text-slate-400 hover:text-slate-600"
+              className="block w-full text-center text-[10px] font-medium uppercase tracking-widest text-slate-400 hover:text-slate-600"
             >
               forgot password?
             </button>
           </form>
-        )}
       </div>
     </div>
   )

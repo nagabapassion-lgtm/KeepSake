@@ -1,10 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import type { FriendReply, PublicMeta, WrappedPayload, WrappedRecord } from '../types/wrapped'
+import type { FriendReply, PublicMeta, ThemeId, WrappedPayload, WrappedRecord } from '../types/wrapped'
 import { isSupabaseConfigured, requireSupabase } from './supabase'
+import { THEME_LIST } from './themes'
 import { randomToken } from './utils'
-
-export type RepoMode = 'supabase' | 'local'
 
 export interface UnlockResult {
   ok: boolean
@@ -21,15 +20,12 @@ export interface ChatUploadInfo {
 }
 
 export interface Repository {
-  mode: RepoMode
   // auth
   signIn(email: string, password: string): Promise<Session>
   signOut(): Promise<void>
   getSession(): Promise<Session | null>
   resetPassword(email: string): Promise<void>
   updatePassword(password: string): Promise<void>
-  currentEmail(): string | null
-  enterDemoAdmin(): void
   // owner crud
   list(): Promise<WrappedRecord[]>
   save(record: WrappedRecord): Promise<void>
@@ -48,180 +44,6 @@ export interface Repository {
   // media
   uploadPhoto(blob: Blob, type: string): Promise<string>
   hashPasscode(plain: string): Promise<string>
-}
-
-// ------------------------------ local fallback ------------------------------
-
-const LS_WRAPPEDS = 'wv:wrappeds'
-const LS_REPLIES = 'wv:replies'
-const LS_DEMO_ADMIN = 'wv:demo-admin'
-const LS_CHAT_UPLOADS = 'wv:chat-uploads'
-
-function lsRead<T>(key: string, fallback: T): T {
-  try {
-    const v = localStorage.getItem(key)
-    return v ? (JSON.parse(v) as T) : fallback
-  } catch {
-    return fallback
-  }
-}
-
-async function sha256Hex(value: string): Promise<string> {
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`wv:${value}`))
-  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('')
-}
-
-function blobToDataUrl(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => resolve(reader.result as string)
-    reader.onerror = () => reject(new Error('Could not read file'))
-    reader.readAsDataURL(blob)
-  })
-}
-
-class LocalRepository implements Repository {
-  mode = 'local' as const
-
-  signIn(): Promise<Session> {
-    return Promise.reject(new Error('Demo mode uses "Enter Demo Admin" instead of email login'))
-  }
-  signOut(): Promise<void> {
-    localStorage.removeItem(LS_DEMO_ADMIN)
-    return Promise.resolve()
-  }
-  currentEmail(): string | null {
-    return localStorage.getItem(LS_DEMO_ADMIN) === '1' ? 'demo admin (this browser)' : null
-  }
-  async getSession(): Promise<Session | null> {
-    return null
-  }
-  async resetPassword(): Promise<void> {
-    throw new Error('Password reset is unavailable in demo mode')
-  }
-  async updatePassword(): Promise<void> {
-    throw new Error('Password reset is unavailable in demo mode')
-  }
-  enterDemoAdmin(): void {
-    localStorage.setItem(LS_DEMO_ADMIN, '1')
-  }
-  private readAll(): WrappedRecord[] {
-    return lsRead<WrappedRecord[]>(LS_WRAPPEDS, [])
-  }
-  private writeAll(list: WrappedRecord[]): void {
-    try {
-      localStorage.setItem(LS_WRAPPEDS, JSON.stringify(list))
-    } catch {
-      throw new Error('Browser storage is full — remove a photo or a wrapped first.')
-    }
-  }
-
-  async list(): Promise<WrappedRecord[]> {
-    return this.readAll().sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1))
-  }
-
-  async save(record: WrappedRecord): Promise<void> {
-    const list = this.readAll()
-    const idx = list.findIndex((r) => r.id === record.id)
-    if (idx >= 0) list[idx] = record
-    else list.push(record)
-    this.writeAll(list)
-  }
-
-  async remove(id: string): Promise<void> {
-    this.writeAll(this.readAll().filter((r) => r.id !== id))
-    const replies = lsRead<Record<string, FriendReply[]>>(LS_REPLIES, {})
-    delete replies[id]
-    localStorage.setItem(LS_REPLIES, JSON.stringify(replies))
-    const uploads = lsRead<Record<string, { filename: string; content: string; messages: number; savedAt: string }>>(LS_CHAT_UPLOADS, {})
-    delete uploads[id]
-    localStorage.setItem(LS_CHAT_UPLOADS, JSON.stringify(uploads))
-  }
-
-  // raw chat source vault — localStorage, with a quota guard
-  async saveChatUpload(wrappedId: string, filename: string, content: string, messages: number): Promise<ChatUploadInfo> {
-    const uploads = lsRead<Record<string, { filename: string; content: string; messages: number; savedAt: string }>>(LS_CHAT_UPLOADS, {})
-    const info = { filename, content, messages, savedAt: new Date().toISOString() }
-    uploads[wrappedId] = info
-    try {
-      localStorage.setItem(LS_CHAT_UPLOADS, JSON.stringify(uploads))
-    } catch {
-      // too large for this browser — keep the session working, tell the caller
-      throw new Error('This chat is too large to keep in browser storage — it is still parsed locally, just not re-loadable in demo mode. Connect Supabase to keep sources in the vault.')
-    }
-    return { wrappedId, filename, messages, savedAt: info.savedAt }
-  }
-
-  async getChatUpload(wrappedId: string): Promise<ChatUploadInfo | null> {
-    const raw = lsRead<Record<string, { filename: string; content: string; messages: number; savedAt: string }>>(LS_CHAT_UPLOADS, {})[wrappedId]
-    return raw ? { wrappedId, filename: raw.filename, messages: raw.messages, savedAt: raw.savedAt } : null
-  }
-
-  async deleteChatUpload(wrappedId: string): Promise<void> {
-    const uploads = lsRead<Record<string, { filename: string; content: string; messages: number; savedAt: string }>>(LS_CHAT_UPLOADS, {})
-    delete uploads[wrappedId]
-    localStorage.setItem(LS_CHAT_UPLOADS, JSON.stringify(uploads))
-  }
-
-  private bySlug(slug: string): WrappedRecord | undefined {
-    return this.readAll().find((r) => r.slug === slug.toLowerCase())
-  }
-
-  async getMeta(slug: string): Promise<PublicMeta> {
-    const rec = this.bySlug(slug)
-    if (!rec || rec.status !== 'published') return { exists: false, requiresPasscode: false, friendName: '', theme: rec?.payload.theme ?? 'aurora', heroTeaser: '' }
-    return {
-      exists: true,
-      requiresPasscode: rec.hasPasscode,
-      friendName: rec.friendName,
-      theme: rec.payload.theme,
-      heroTeaser: rec.payload.photos.hero?.caption ?? 'Made from our year',
-      heroPhoto: rec.payload.photos.hero?.url ?? null,
-    }
-  }
-
-  async unlock(slug: string, passcode: string | null): Promise<UnlockResult> {
-    const rec = this.bySlug(slug)
-    if (!rec || rec.status !== 'published') return { ok: false }
-    if (rec.hasPasscode) {
-      if (!passcode) return { ok: true, wrongPasscode: undefined, payload: null, wrappedId: rec.id }
-      const hash = await sha256Hex(passcode)
-      if (hash !== rec.passcodeHash) return { ok: true, wrongPasscode: true, payload: null, wrappedId: rec.id }
-    }
-    return { ok: true, payload: rec.payload, wrappedId: rec.id }
-  }
-
-  async submitReply(slug: string, passcode: string | null, message: string): Promise<void> {
-    const rec = this.bySlug(slug)
-    if (!rec || rec.status !== 'published') throw new Error('Wrapped not available')
-    if (rec.hasPasscode) {
-      const hash = passcode ? await sha256Hex(passcode) : ''
-      if (!passcode || hash !== rec.passcodeHash) throw new Error('Wrong passcode')
-    }
-    const replies = lsRead<Record<string, FriendReply[]>>(LS_REPLIES, {})
-    const list = replies[rec.id] ?? []
-    list.push({ id: randomToken(10), wrappedId: rec.id, message: message.slice(0, 1000), createdAt: new Date().toISOString() })
-    replies[rec.id] = list
-    localStorage.setItem(LS_REPLIES, JSON.stringify(replies))
-  }
-
-  async listReplies(wrappedId: string): Promise<FriendReply[]> {
-    return lsRead<Record<string, FriendReply[]>>(LS_REPLIES, {})[wrappedId] ?? []
-  }
-
-  async removeReply(reply: FriendReply): Promise<void> {
-    const replies = lsRead<Record<string, FriendReply[]>>(LS_REPLIES, {})
-    replies[reply.wrappedId] = (replies[reply.wrappedId] ?? []).filter((r) => r.id !== reply.id)
-    localStorage.setItem(LS_REPLIES, JSON.stringify(replies))
-  }
-
-  async uploadPhoto(blob: Blob): Promise<string> {
-    return blobToDataUrl(blob)
-  }
-
-  async hashPasscode(plain: string): Promise<string> {
-    return sha256Hex(plain)
-  }
 }
 
 // ------------------------------ supabase -----------------------------------
@@ -252,9 +74,37 @@ function rowToRecord(row: WrappedRow): WrappedRecord {
   }
 }
 
-class SupabaseRepository implements Repository {
-  mode = 'supabase' as const
+// The SQL RPCs return snake_case keys (`requires_passcode`, `friend_name`, …).
+// Older rows and future schemas may drift, so accept both spellings and
+// normalize here — this is the single place the wire format is translated.
+interface MetaWire {
+  exists?: boolean
+  requires_passcode?: boolean
+  requiresPasscode?: boolean
+  friend_name?: string
+  friendName?: string
+  theme?: string
+  hero_teaser?: string
+  heroTeaser?: string
+  hero_photo?: string | null
+  heroPhoto?: string | null
+}
 
+interface UnlockWire {
+  exists?: boolean
+  payload?: WrappedPayload | null
+  wrapped_id?: string
+  wrappedId?: string
+  wrong?: boolean
+}
+
+const KNOWN_THEMES = new Set<string>(THEME_LIST.map((t) => t.id))
+
+function pick<T>(a: T | undefined, b: T | undefined, fallback: T): T {
+  return a !== undefined ? a : b !== undefined ? b : fallback
+}
+
+export class SupabaseRepository implements Repository {
   async signIn(email: string, password: string): Promise<Session> {
     const { data, error } = await requireSupabase().auth.signInWithPassword({ email, password })
     if (error) throw error
@@ -279,12 +129,6 @@ class SupabaseRepository implements Repository {
   async updatePassword(password: string): Promise<void> {
     const { error } = await requireSupabase().auth.updateUser({ password })
     if (error) throw error
-  }
-  currentEmail(): string | null {
-    return null // async session handled by the provider
-  }
-  enterDemoAdmin(): void {
-    /* supabase mode: no demo admin */
   }
   async list(): Promise<WrappedRecord[]> {
     const { data, error } = await requireSupabase()
@@ -367,8 +211,17 @@ class SupabaseRepository implements Repository {
   async getMeta(slug: string): Promise<PublicMeta> {
     const { data, error } = await requireSupabase().rpc('get_wrapped_meta', { p_slug: slug.toLowerCase() })
     if (error) throw error
-    const meta = data as PublicMeta
-    return meta ?? { exists: false, requiresPasscode: false, friendName: '', theme: 'aurora', heroTeaser: '' }
+    const w = (data ?? {}) as MetaWire
+    const rawTheme = typeof w.theme === 'string' ? w.theme : ''
+    const theme = (KNOWN_THEMES.has(rawTheme) ? rawTheme : 'aurora') as ThemeId
+    return {
+      exists: w.exists === true,
+      requiresPasscode: pick(w.requiresPasscode, w.requires_passcode, false) === true,
+      friendName: pick(w.friendName, w.friend_name, ''),
+      theme,
+      heroTeaser: pick(w.heroTeaser, w.hero_teaser, ''),
+      heroPhoto: pick(w.heroPhoto, w.hero_photo, null) ?? null,
+    }
   }
 
   async unlock(slug: string, passcode: string | null): Promise<UnlockResult> {
@@ -377,12 +230,13 @@ class SupabaseRepository implements Repository {
       p_passcode: passcode ?? null,
     })
     if (error) throw error
-    const res = data as { exists?: boolean; requires_passcode?: boolean; payload?: WrappedPayload | null; wrapped_id?: string; wrong?: boolean } | null
-    if (!res || !res.exists) return { ok: false }
-    if (res.payload === null || res.payload === undefined) {
-      return { ok: true, wrongPasscode: !!res.wrong, payload: null, wrappedId: res.wrapped_id }
+    const w = (data ?? {}) as UnlockWire
+    if (w.exists !== true) return { ok: false }
+    const payload = w.payload ?? null
+    if (!payload) {
+      return { ok: true, wrongPasscode: w.wrong === true, payload: null, wrappedId: pick(w.wrappedId, w.wrapped_id, '') }
     }
-    return { ok: true, payload: res.payload, wrappedId: res.wrapped_id }
+    return { ok: true, payload, wrappedId: pick(w.wrappedId, w.wrapped_id, '') }
   }
 
   async submitReply(slug: string, passcode: string | null, message: string): Promise<void> {
@@ -392,7 +246,7 @@ class SupabaseRepository implements Repository {
       p_passcode: passcode ?? null,
     })
     if (error) throw error
-    const res = data as { ok?: boolean } | null
+    const res = (data ?? {}) as { ok?: boolean }
     if (!res?.ok) throw new Error('Could not send reply')
   }
 
@@ -438,13 +292,8 @@ class SupabaseRepository implements Repository {
 
 // ------------------------------ provider -----------------------------------
 
-function createRepository(): Repository {
-  return isSupabaseConfigured ? new SupabaseRepository() : new LocalRepository()
-}
-
 export interface RepoContextValue {
   repo: Repository
-  mode: RepoMode
   session: Session | null
   userId: string | null
   email: string | null
@@ -459,28 +308,45 @@ export interface RepoContextValue {
 
 const RepoContext = createContext<RepoContextValue | null>(null)
 
+/** Shown instead of the app when the Supabase env vars are missing. */
+function NotConfigured() {
+  return (
+    <div
+      className="flex min-h-[100dvh] items-center justify-center px-6"
+      style={{ background: 'radial-gradient(circle at 50% 20%, #1b2a4a 0%, #0c1220 75%)' }}
+    >
+      <div className="wv-glass w-full max-w-md rounded-3xl p-8 text-center">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[linear-gradient(135deg,#2563eb,#1d4ed8)] shadow-[0_10px_22px_-10px_rgba(29,78,216,0.8)]">
+          <svg viewBox="0 0 24 24" className="h-5 w-5 text-white" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z" />
+          </svg>
+        </div>
+        <h1 className="mt-4 text-lg font-semibold tracking-tight text-slate-900">The app needs its backend</h1>
+        <p className="mt-2 text-sm leading-relaxed text-slate-500">
+          Supabase is not configured on this deployment. Create the env vars below and restart — everything else is already wired.
+        </p>
+        <div className="mt-5 rounded-xl border border-slate-200 bg-white/70 p-4 text-left font-mono text-[11px] leading-relaxed text-slate-600">
+          VITE_SUPABASE_URL=<span className="text-slate-400">https://&lt;project&gt;.supabase.co</span>
+          <br />
+          VITE_SUPABASE_ANON_KEY=<span className="text-slate-400">your anon key</span>
+        </div>
+        <p className="mt-4 text-[10px] font-medium uppercase tracking-[0.2em] text-slate-400">
+          see README + GO-LIVE-CHECKLIST.md
+        </p>
+      </div>
+    </div>
+  )
+}
+
 export function RepoProvider({ children }: { children: ReactNode }) {
-  const repo = useMemo(createRepository, [])
+  const repo = useMemo(() => new SupabaseRepository(), [])
   const [session, setSession] = useState<Session | null>(null)
-  const [email, setEmail] = useState<string | null>(() => repo.currentEmail())
   const [authLoading, setAuthLoading] = useState(true)
   const [recoveryMode, setRecoveryMode] = useState(false)
 
   useEffect(() => {
+    if (!isSupabaseConfigured) return
     let active = true
-
-    if (repo.mode === 'local') {
-      setEmail(repo.currentEmail())
-      setAuthLoading(false)
-      const handler = () => {
-        if (active) setEmail(repo.currentEmail())
-      }
-      window.addEventListener('storage', handler)
-      return () => {
-        active = false
-        window.removeEventListener('storage', handler)
-      }
-    }
 
     const client = requireSupabase()
     const { data } = client.auth.onAuthStateChange((event, nextSession) => {
@@ -516,11 +382,6 @@ export function RepoProvider({ children }: { children: ReactNode }) {
   }, [repo])
 
   const refreshAuth = useCallback(async () => {
-    if (repo.mode === 'local') {
-      setEmail(repo.currentEmail())
-      return
-    }
-
     const nextSession = await repo.getSession()
     setSession(nextSession)
   }, [repo])
@@ -528,21 +389,19 @@ export function RepoProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     await repo.signOut()
     setSession(null)
-    setEmail(null)
     setRecoveryMode(false)
   }, [repo])
 
   const clearRecovery = useCallback(() => setRecoveryMode(false), [])
 
-  const userId = session?.user.id ?? (repo.mode === 'local' ? 'local-demo' : null)
-  const resolvedEmail = session?.user.email ?? email
+  const userId = session?.user.id ?? null
+  const email = session?.user.email ?? null
   const value: RepoContextValue = {
     repo,
-    mode: repo.mode,
     session,
     userId,
-    email: resolvedEmail,
-    authed: repo.mode === 'supabase' ? session !== null : email !== null,
+    email,
+    authed: session !== null,
     authLoading,
     recoveryMode,
     setSession,
@@ -555,6 +414,15 @@ export function RepoProvider({ children }: { children: ReactNode }) {
 
 export function useRepo(): RepoContextValue {
   const ctx = useContext(RepoContext)
-  if (!ctx) throw new Error('useRepo must be used inside RepoProvider')
+  if (!ctx) {
+    if (!isSupabaseConfigured) throw new Error('Supabase is not configured')
+    throw new Error('useRepo must be used inside RepoProvider')
+  }
   return ctx
+}
+
+/** Gate used by main.tsx: renders children only when the backend is wired. */
+export function RequireSupabase({ children }: { children: ReactNode }) {
+  if (!isSupabaseConfigured) return <NotConfigured />
+  return <>{children}</>
 }

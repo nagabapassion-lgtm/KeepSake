@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { BarChart3, CalendarHeart, ChevronLeft, FileUp, ImageIcon, ListChecks, LoaderCircle, Save, Send } from 'lucide-react'
 import { useRepo } from '../../lib/repository'
 import { useToast } from '../shared/Toast'
-import { createEmptyPayload, mapParsedStats } from '../../lib/statsMap'
+import { createEmptyPayload, mapParsedStats, seedDayAnnotations } from '../../lib/statsMap'
 import { generateSlug } from '../../lib/utils'
 import type { ParsedChatResult, WrappedPayload, WrappedRecord } from '../../types/wrapped'
 import ChatImportTab, { type AppliedParse } from './ChatImportTab'
@@ -104,15 +104,20 @@ export default function WrappedStudio() {
     ({ parsed: p, meName: me, friendName: friend, year }: AppliedParse) => {
       const stats = mapParsedStats(p, me, friend, year)
       const friendDisplay = record.payload.friendName || friend.split(' ')[0] || 'friend'
+      const meNick = me.split(' ')[0] || 'Me'
+      const friendNick = friend.split(' ')[0] || 'friend'
+      // auto-pick one nice message per day (owner edits/clears them in the grid tab)
+      const seeded = seedDayAnnotations(p, me, friend, meNick, friendNick, record.payload.annotations)
       setRecord((rec) => ({
         ...rec,
         friendName: friendDisplay,
         payload: {
           ...rec.payload,
           friendName: friendDisplay,
-          meNickname: me.split(' ')[0] || 'Me',
-          friendNickname: friend.split(' ')[0] || 'friend',
+          meNickname: meNick,
+          friendNickname: friendNick,
           stats,
+          annotations: seeded,
           quiz: [], // quotes belong to this import — reset curation
         },
       }))
@@ -121,9 +126,9 @@ export default function WrappedStudio() {
       setFriendName(friend)
       setDirty(true)
       setTab('stats')
-      toast('Stats applied — now shape the story')
+      toast('Stats applied — a highlight message was auto-picked for each day')
     },
-    [record.payload.friendName, toast],
+    [record.payload.friendName, record.payload.annotations, toast],
   )
 
   // auto slug from friend name until manually edited

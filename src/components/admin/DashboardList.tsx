@@ -212,13 +212,10 @@ export default function DashboardList() {
       {records.length === 0 ? (
         <div className="wv-glass mt-8 rounded-3xl border-dashed p-12 text-center">
           <p className="text-sm font-medium text-slate-700">No wrappeds yet.</p>
-          <p className="mt-1 text-xs text-slate-400">Create one from a chat export — or look around the demo first.</p>
+          <p className="mt-1 text-xs text-slate-400">Create one from a WhatsApp chat export.</p>
           <div className="mt-5 flex flex-wrap justify-center gap-2">
             <Link to="/admin/new" className="wv-btn-primary flex h-9 items-center gap-2 rounded-full px-5 text-xs font-semibold no-underline">
               <Plus className="h-4 w-4" /> New wrapped
-            </Link>
-            <Link to="/w/demo" target="_blank" className="wv-btn-ghost flex h-9 items-center gap-2 rounded-full px-5 text-xs font-medium no-underline">
-              <Eye className="h-3.5 w-3.5" /> View demo
             </Link>
           </div>
         </div>
@@ -392,7 +389,7 @@ export default function DashboardList() {
                               toast(e instanceof Error ? e.message : 'Could not delete reply', 'err')
                             }
                           }}
-                          className="font-mono text-[10px] text-slate-400 hover:text-red-600"
+                          className="text-[10px] font-medium text-slate-400 hover:text-red-600"
                         >
                           delete
                         </button>

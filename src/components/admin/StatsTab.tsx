@@ -47,13 +47,13 @@ export default function StatsTab({ payload, update }: Props) {
             <span className="font-medium text-slate-700">Read-only snapshot</span> — the computed truth, for your own sanity check.
           </li>
         </ul>
-        <p className="mt-3 font-mono text-[10px] text-slate-400">the phone preview on the right always shows your latest edits</p>
+        <p className="mt-3 text-[10px] font-medium text-slate-400">the phone preview on the right always shows your latest edits</p>
       </div>
 
       {/* nicknames + theme */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <label className="block">
-          <span className="font-mono text-[10px] uppercase tracking-[0.15em] text-slate-400">your display name</span>
+          <span className="text-[10px] font-medium uppercase tracking-[0.15em] text-slate-400">your display name</span>
           <input
             value={payload.meNickname}
             onChange={(e) => update({ meNickname: e.target.value })}
@@ -62,7 +62,7 @@ export default function StatsTab({ payload, update }: Props) {
           />
         </label>
         <label className="block">
-          <span className="font-mono text-[10px] uppercase tracking-[0.15em] text-slate-400">friend nickname</span>
+          <span className="text-[10px] font-medium uppercase tracking-[0.15em] text-slate-400">friend nickname</span>
           <input
             value={payload.friendNickname}
             onChange={(e) => update({ friendNickname: e.target.value })}
@@ -73,7 +73,7 @@ export default function StatsTab({ payload, update }: Props) {
       </div>
 
       <div>
-        <p className="font-mono text-[10px] uppercase tracking-[0.15em] text-slate-400">theme</p>
+        <p className="text-[10px] font-medium uppercase tracking-[0.15em] text-slate-400">theme</p>
         <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {THEME_LIST.map((t) => (
             <button
@@ -94,12 +94,12 @@ export default function StatsTab({ payload, update }: Props) {
             </button>
           ))}
         </div>
-        <p className="mt-1.5 font-mono text-[9px] text-slate-400">the friend can still preview the letter in any theme</p>
+        <p className="mt-1.5 text-[9px] font-medium text-slate-400">the friend can still preview the letter in any theme</p>
       </div>
 
       {/* card visibility + overrides */}
       <div>
-        <p className="font-mono text-[10px] uppercase tracking-[0.15em] text-slate-400">story cards (act 1 of their experience)</p>
+        <p className="text-[10px] font-medium uppercase tracking-[0.15em] text-slate-400">story cards (act 1 of their experience)</p>
         {!stats ? (
           <p className="mt-2 rounded-xl border border-dashed border-slate-200 p-4 text-xs text-slate-400">
             Import a chat first — the cards and their defaults appear here.
@@ -115,11 +115,11 @@ export default function StatsTab({ payload, update }: Props) {
                       {o.hidden ? <EyeOff className="h-3.5 w-3.5 text-slate-300" /> : <Eye className="h-3.5 w-3.5 text-slate-400" />}
                       <span className={'text-sm font-medium ' + (o.hidden ? 'text-slate-300 line-through' : 'text-slate-700')}>{card.label}</span>
                     </span>
-                    <span className="font-mono text-[10px] text-slate-300 group-open:hidden">edit</span>
+                    <span className="text-[10px] font-medium text-slate-300 group-open:hidden">edit</span>
                   </summary>
                   <div className="space-y-2 border-t border-slate-100 px-4 py-3">
                     <label className="block">
-                      <span className="font-mono text-[9px] uppercase tracking-widest text-slate-400">headline</span>
+                      <span className="text-[9px] font-medium uppercase tracking-widest text-slate-400">headline</span>
                       <input
                         value={o.headline ?? ''}
                         placeholder={card.defaultHeadline(payload)}
@@ -128,7 +128,7 @@ export default function StatsTab({ payload, update }: Props) {
                       />
                     </label>
                     <label className="block">
-                      <span className="font-mono text-[9px] uppercase tracking-widest text-slate-400">subtitle</span>
+                      <span className="text-[9px] font-medium uppercase tracking-widest text-slate-400">subtitle</span>
                       <input
                         value={o.sub ?? ''}
                         placeholder={card.defaultSub?.(payload) ?? ''}

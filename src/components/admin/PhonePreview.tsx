@@ -15,7 +15,7 @@ export default function PhonePreview({ record }: { record: WrappedRecord }) {
 
   return (
     <div className="wv-glass-soft flex w-full min-w-0 flex-col items-center gap-3 overflow-x-clip rounded-3xl px-3 py-5 lg:sticky lg:top-20">
-      <p className="font-mono text-[9px] uppercase tracking-[0.25em] text-slate-400">live preview</p>
+      <p className="text-[9px] font-medium uppercase tracking-[0.25em] text-slate-400">live preview</p>
 
       {/* stage jump */}
       <div className="flex flex-wrap justify-center gap-1.5">
@@ -24,7 +24,7 @@ export default function PhonePreview({ record }: { record: WrappedRecord }) {
             key={s.id}
             onClick={() => setStage(s.id)}
             className={
-              'rounded-full px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider transition-colors ' +
+              'rounded-full px-3 py-1.5 text-[10px] font-medium uppercase tracking-wider transition-colors ' +
               (stage === s.id
                 ? 'bg-[linear-gradient(135deg,#2563eb,#1d4ed8)] text-white'
                 : 'border border-slate-200 bg-white/70 text-slate-500 hover:border-blue-400')

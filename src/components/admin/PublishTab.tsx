@@ -33,7 +33,7 @@ export default function PublishTab({
     <div className="space-y-6">
       {/* friend display name */}
       <div>
-        <p className="font-mono text-[10px] uppercase tracking-[0.15em] text-slate-400">friend&apos;s display name</p>
+        <p className="text-[10px] font-medium uppercase tracking-[0.15em] text-slate-400">friend&apos;s display name</p>
         <input
           value={payload.friendName}
           onChange={(e) => onField({ friendName: e.target.value, payload: { ...payload, friendName: e.target.value } })}
@@ -44,7 +44,7 @@ export default function PublishTab({
 
       {/* letter */}
       <div>
-        <p className="font-mono text-[10px] uppercase tracking-[0.15em] text-slate-400">the new year letter</p>
+        <p className="text-[10px] font-medium uppercase tracking-[0.15em] text-slate-400">the new year letter</p>
         <textarea
           value={payload.letter}
           onChange={(e) => onField({ payload: { ...payload, letter: e.target.value } })}
@@ -56,7 +56,7 @@ export default function PublishTab({
 
       {/* song */}
       <div>
-        <p className="font-mono text-[10px] uppercase tracking-[0.15em] text-slate-400">the song of the year (optional)</p>
+        <p className="text-[10px] font-medium uppercase tracking-[0.15em] text-slate-400">the song of the year (optional)</p>
         <div className="mt-1 grid grid-cols-2 gap-2">
           <input
             value={payload.song?.title ?? ''}
@@ -81,7 +81,7 @@ export default function PublishTab({
 
       {/* slug + share link */}
       <div>
-        <p className="font-mono text-[10px] uppercase tracking-[0.15em] text-slate-400">share link</p>
+        <p className="text-[10px] font-medium uppercase tracking-[0.15em] text-slate-400">share link</p>
         <div className="mt-1 flex gap-2">
           <div className="wv-input flex h-10 flex-1 items-center px-3">
             <span className="font-mono text-xs text-slate-300">/w/</span>
@@ -121,19 +121,19 @@ export default function PublishTab({
             <ExternalLink className="h-3.5 w-3.5" /> open preview
           </a>
         </div>
-        <p className="mt-1.5 font-mono text-[9px] leading-relaxed text-slate-400">
+        <p className="mt-1.5 text-[9px] font-medium leading-relaxed text-slate-400">
           opens for you even as a draft (owner preview) · friends can open it only after you publish below
         </p>
-        {!slugTouched ? <p className="mt-1 font-mono text-[9px] text-slate-300">the tail re-rolls automatically from the friend&apos;s name until you edit it</p> : null}
+        {!slugTouched ? <p className="mt-1 text-[9px] font-medium text-slate-300">the tail re-rolls automatically from the friend&apos;s name until you edit it</p> : null}
       </div>
 
       {/* passcode */}
       <div>
-        <p className="font-mono text-[10px] uppercase tracking-[0.15em] text-slate-400">passcode (optional)</p>
+        <p className="text-[10px] font-medium uppercase tracking-[0.15em] text-slate-400">passcode (optional)</p>
         {record.hasPasscode && !passcodePlain ? (
           <div className="mt-1 flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3">
-            <span className="font-mono text-xs text-emerald-700">protected · a shared secret is required</span>
-            <button onClick={onClearProtection} className="flex items-center gap-1 font-mono text-[10px] text-emerald-600 underline">
+            <span className="text-xs font-medium text-emerald-700">protected · a shared secret is required</span>
+            <button onClick={onClearProtection} className="flex items-center gap-1 text-[10px] font-medium text-emerald-600 underline">
               <Trash2 className="h-3 w-3" /> remove protection
             </button>
           </div>
@@ -146,8 +146,8 @@ export default function PublishTab({
             className="wv-input mt-1 h-10 w-full px-3 font-mono text-sm"
           />
         )}
-        <p className="mt-1.5 font-mono text-[9px] leading-relaxed text-slate-400">
-          press <span className="text-slate-600">Save</span> before testing it — the gate checks the saved passcode, not what&apos;s in the box
+        <p className="mt-1.5 text-[9px] font-medium leading-relaxed text-slate-400">
+          press <span className="font-semibold text-slate-600">Save</span> before testing it — the gate checks the saved passcode, not what&apos;s in the box
         </p>
       </div>
 

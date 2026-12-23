@@ -46,7 +46,7 @@ export default function PasscodeGate({ heroUrl, heroCaption, friendName, teaser,
             style={{ background: 'linear-gradient(to bottom, transparent 55%, var(--wv-bg) 100%)' }}
           />
           {heroCaption ? (
-            <p className="absolute bottom-14 left-0 right-0 text-center font-mono text-[11px] uppercase tracking-[0.22em] text-[var(--wv-fg)] opacity-80">
+            <p className="absolute bottom-14 left-0 right-0 text-center text-[11px] font-medium uppercase tracking-[0.22em] text-[var(--wv-fg)] opacity-80">
               {heroCaption}
             </p>
           ) : null}
@@ -60,21 +60,27 @@ export default function PasscodeGate({ heroUrl, heroCaption, friendName, teaser,
       )}
 
       <div className="flex flex-1 flex-col items-center justify-center px-8 pb-10 text-center">
-        <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-[var(--wv-muted)]">a wrapped for</p>
+        <p className="text-[10px] font-medium uppercase tracking-[0.3em] text-[var(--wv-muted)]">a wrapped for</p>
         <h1 className="mt-2 text-[34px] font-semibold leading-tight tracking-tight">{friendName || 'a friend'}</h1>
-        <p className="mt-3 font-mono text-xs text-[var(--wv-muted)]">
+        <p className="mt-3 text-xs font-medium text-[var(--wv-muted)]">
           {teaser || 'Made from our year'}
           {yearLabel ? ` · ${yearLabel}` : ''}
         </p>
 
         {passcode ? (
           <div className={'mt-8 w-full max-w-[280px] ' + (error ? 'wv-shake' : '')}>
+            <p className="mb-2 text-center text-[13px] text-[var(--wv-muted)]">
+              enter the passcode they shared with you
+            </p>
             <div className="flex items-center gap-2 rounded-full border border-[var(--wv-line)] bg-[var(--wv-card)] px-4 py-3">
-              <LockKeyhole className="h-4 w-4 text-[var(--wv-accent)]" strokeWidth={2} />
+              <LockKeyhole className="h-4 w-4 flex-none text-[var(--wv-accent)]" strokeWidth={2} />
               <input
                 type="password"
                 inputMode="text"
                 autoComplete="off"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
                 value={code}
                 placeholder="passcode"
                 aria-label="Passcode"
@@ -90,7 +96,7 @@ export default function PasscodeGate({ heroUrl, heroCaption, friendName, teaser,
             >
               {busy ? 'checking…' : 'Unlock'}
             </button>
-            {error ? <p className="mt-3 font-mono text-xs text-red-400">hmm, that&apos;s not it</p> : null}
+            {error ? <p className="mt-3 text-xs font-medium text-red-400">hmm, that&apos;s not it</p> : null}
           </div>
         ) : onBegin ? (
           <button

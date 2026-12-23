@@ -4,7 +4,7 @@
 // DD/MM vs MM/DD detection, system notices and omitted-media lines.
 // ---------------------------------------------------------------------------
 
-import type { CandidateQuote, EmojiStat, ParsedChatResult, SenderStat, WordStat } from '../types/wrapped'
+import type { CandidateQuote, DayMessage, EmojiStat, ParsedChatResult, SenderStat, WordStat } from '../types/wrapped'
 
 export type DateFormatPreference = 'auto' | 'dmY' | 'mdY'
 
@@ -334,6 +334,97 @@ function scoreQuoteCandidates(messages: RawMessage[]): CandidateQuote[] {
   })
 }
 
+// --------------------------- per-day highlight ------------------------------
+
+/**
+ * Auto-pick the "nice message of the day" — one per active day.
+ *
+ * Eligibility (gates):
+ *   - a real sentence: 20–200 squashed chars, ≥ 3 words, contains letters
+ *   - no links, no media placeholders, no system notices (already filtered)
+ *   - not a bare laughter/emoji burst — it should read like a quotable line
+ *
+ * Score (ties broken by score, then length):
+ *   +2.0  a laugh/emoji reply lands within 2 minutes from the other person
+ *         (it landed — the funniest line of the day usually does)
+ *   +1.2  two or more rapid replies within 2 minutes (started a burst)
+ *   +1.0  asks a question ("?" — conversations, not broadcasts)
+ *   +0.4  per "!" up to 3 (energy, capped so shouting doesn't win)
+ *   +0..1 length sweet-spot: peaks around 60–140 chars (readable on a card)
+ *
+ * Fallback for chatty-but-shallow days (only "ok ok haha"): the longest
+ * message with ≥ 2 words. Days with only media/emoji are skipped.
+ */
+function scoreDayHighlight(text: string, laughFollow: boolean, rapidReplies: number): number {
+  let score = 0
+  if (laughFollow) score += 2
+  else if (rapidReplies >= 2) score += 1.2
+  if (text.includes('?')) score += 1
+  const exclam = Math.min((text.match(/!/g) ?? []).length, 3)
+  if (exclam > 0) score += exclam * 0.4
+  const len = text.length
+  // length sweet-spot: 1 at ~100 chars, fading to 0 at the 20/200 gates
+  score += Math.max(0, 1 - Math.abs(len - 100) / 110)
+  return score
+}
+
+function pickDayHighlights(messages: RawMessage[]): DayMessage[] {
+  interface Best {
+    score: number
+    text: string
+    sender: string
+  }
+  const bestByDay = new Map<string, Best>()
+
+  for (let i = 0; i < messages.length; i++) {
+    const m = messages[i]
+    if (!m.text) continue // media placeholders
+    const text = m.text.replace(/\s+/g, ' ').trim()
+    if (text.length < 20 || text.length > 200) continue
+    if (URL_RE.test(text)) continue
+    if (!/[a-z]/i.test(text)) continue
+    const words = text.split(' ')
+    if (words.length < 3) continue
+    if (new RegExp(LAUGH_RE.source, 'i').test(text) && words.length < 5) continue
+
+    // did it land? laughter/emoji from the other person within 2 minutes
+    let laughFollow = false
+    let rapidReplies = 0
+    for (let j = i + 1; j < messages.length; j++) {
+      const dt = (messages[j].date.getTime() - m.date.getTime()) / 60000
+      if (dt > 2) break
+      if (messages[j].sender !== m.sender) rapidReplies++
+      if (messages[j].text && new RegExp(LAUGH_RE.source, 'i').test(messages[j].text)) laughFollow = true
+    }
+
+    const score = scoreDayHighlight(text, laughFollow, rapidReplies) + Math.min(text.length, 200) / 1e4
+    const day = dateKey(m.date)
+    const cur = bestByDay.get(day)
+    if (!cur || score > cur.score) bestByDay.set(day, { score, text, sender: m.sender })
+  }
+
+  // fallback: chatty-but-shallow days get their longest 2+ word line
+  if (bestByDay.size === 0) return []
+  const longestByDay = new Map<string, { text: string; sender: string }>()
+  for (const m of messages) {
+    if (!m.text) continue
+    const text = m.text.replace(/\s+/g, ' ').trim()
+    if (text.length < 12 || URL_RE.test(text)) continue
+    if (text.split(' ').length < 2) continue
+    const day = dateKey(m.date)
+    const cur = longestByDay.get(day)
+    if (!cur || text.length > cur.text.length) longestByDay.set(day, { text, sender: m.sender })
+  }
+
+  const out: DayMessage[] = []
+  for (const [day, best] of bestByDay) {
+    out.push({ date: day, sender: best.sender, text: best.text })
+    longestByDay.delete(day)
+  }
+  for (const [day, fb] of longestByDay) out.push({ date: day, sender: fb.sender, text: fb.text })
+  return out.sort((a, b) => (a.date < b.date ? -1 : 1))
+}
+
 // ------------------------------ main entry ---------------------------------
 
 export function parseWhatsAppChat(raw: string, options: ParseOptions = {}): ParsedChatResult {
@@ -463,6 +554,7 @@ export function parseWhatsAppChat(raw: string, options: ParseOptions = {}): Pars
     dateRangeStart: first ? dateKey(first.date) : null,
     dateRangeEnd: last ? dateKey(last.date) : null,
     years,
+    dayHighlights: pickDayHighlights(filtered),
     ...extra,
   })
 

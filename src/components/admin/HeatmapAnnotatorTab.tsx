@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ImagePlus, Lock, Trash2 } from 'lucide-react'
+import { ImagePlus, Lock, Quote, Trash2 } from 'lucide-react'
 import type { SpikeAnnotation, WrappedPayload } from '../../types/wrapped'
 import { HeatGrid } from '../viewer/CommitHeatmap'
 import ThemeScope from '../shared/ThemeScope'
@@ -31,8 +31,13 @@ export default function HeatmapAnnotatorTab({ payload, update, repo }: Props) {
   const annotationMap: Record<string, SpikeAnnotation> = {}
   for (const a of payload.annotations) annotationMap[a.date] = a
 
+  const autoPicks = payload.annotations.filter((a) => a.auto)
   const selectedAnnotation = selected ? annotationMap[selected] : undefined
   const selectedCount = selected ? stats.dailyCounts[selected] ?? 0 : 0
+
+  function clearAutoPicks() {
+    update({ annotations: payload.annotations.filter((a) => !a.auto) })
+  }
 
   function saveAnnotation(patch: Partial<SpikeAnnotation> & { date: string }) {
     const existing = annotationMap[patch.date]
@@ -61,12 +66,28 @@ export default function HeatmapAnnotatorTab({ payload, update, repo }: Props) {
     <div className="space-y-5">
       <ThemeScope theme={payload.theme} className="rounded-2xl border border-neutral-200 p-4">
         <HeatGrid dailyCounts={stats.dailyCounts} annotations={annotationMap} onDayClick={(d) => setSelected(d)} compact />
-        <p className="mt-2 font-mono text-[10px] text-[var(--wv-muted)]">click any day to attach a memory</p>
+        <p className="mt-2 text-[10px] text-[var(--wv-muted)]">click any day to attach a memory</p>
       </ThemeScope>
+
+      {/* auto-picked day highlights */}
+      {autoPicks.length > 0 ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3">
+          <p className="min-w-0 flex-1 text-[12px] leading-snug text-blue-800">
+            <Quote className="-mt-0.5 mr-1 inline h-3.5 w-3.5" />
+            Every day ships with an auto-picked highlight message — {autoPicks.length} so far. Tap a day to rewrite or remove it.
+          </p>
+          <button
+            onClick={clearAutoPicks}
+            className="flex h-8 flex-none items-center gap-1.5 rounded-full border border-blue-300 bg-white px-3 text-[11px] font-medium text-blue-700"
+          >
+            <Trash2 className="h-3 w-3" /> clear auto picks
+          </button>
+        </div>
+      ) : null}
 
       {/* quick pick: top spike days */}
       <div>
-        <p className="font-mono text-[10px] uppercase tracking-[0.15em] text-neutral-400">top spike days</p>
+        <p className="text-[10px] font-medium uppercase tracking-[0.15em] text-neutral-400">top spike days</p>
         <div className="mt-2 flex flex-wrap gap-2">
           {stats.topSpikeDays.map((d) => (
             <button
@@ -81,7 +102,7 @@ export default function HeatmapAnnotatorTab({ payload, update, repo }: Props) {
             </button>
           ))}
         </div>
-        <p className="mt-3 flex items-center gap-1.5 rounded-lg bg-blue-50 px-3 py-2 font-mono text-[10px] text-blue-700">
+        <p className="mt-3 flex items-center gap-1.5 rounded-lg bg-blue-50 px-3 py-2 text-[10px] font-medium text-blue-700">
           <Lock className="h-3 w-3" /> dec 31 is the pinned New Year tile — the friend unlocks the finale from it
         </p>
       </div>
@@ -91,10 +112,15 @@ export default function HeatmapAnnotatorTab({ payload, update, repo }: Props) {
         <div className="wv-fade-up space-y-3 rounded-xl border border-neutral-200 bg-white p-4">
           <div className="flex items-baseline justify-between">
             <p className="text-sm font-semibold text-neutral-800">{fmtDate(selected)}</p>
-            <p className="font-mono text-[11px] text-neutral-400">{fmtNumber(selectedCount)} messages</p>
+            <p className="text-[11px] text-neutral-400">{fmtNumber(selectedCount)} messages</p>
           </div>
+          {selectedAnnotation?.auto ? (
+            <p className="rounded-lg bg-blue-50 px-3 py-2 text-[11px] italic leading-snug text-blue-700">
+              auto-picked from your chat — rewrite it below, or remove the annotation
+            </p>
+          ) : null}
           <label className="block">
-            <span className="font-mono text-[9px] uppercase tracking-widest text-neutral-400">memory title</span>
+            <span className="text-[9px] uppercase tracking-widest text-neutral-400">memory title</span>
             <input
               defaultValue={selectedAnnotation?.title ?? ''}
               key={'title-' + selected + (selectedAnnotation?.title ?? '')}
@@ -104,7 +130,7 @@ export default function HeatmapAnnotatorTab({ payload, update, repo }: Props) {
             />
           </label>
           <label className="block">
-            <span className="font-mono text-[9px] uppercase tracking-widest text-neutral-400">inside-joke caption</span>
+            <span className="text-[9px] uppercase tracking-widest text-neutral-400">inside-joke caption</span>
             <input
               defaultValue={selectedAnnotation?.caption ?? ''}
               key={'caption-' + selected + (selectedAnnotation?.caption ?? '')}
@@ -154,20 +180,29 @@ export default function HeatmapAnnotatorTab({ payload, update, repo }: Props) {
       {/* annotated list */}
       {payload.annotations.length > 0 ? (
         <div>
-          <p className="font-mono text-[10px] uppercase tracking-[0.15em] text-neutral-400">annotations ({payload.annotations.length})</p>
+          <p className="text-[10px] uppercase tracking-[0.15em] text-neutral-400">annotations ({payload.annotations.length})</p>
           <ul className="mt-2 divide-y divide-neutral-100 rounded-xl border border-neutral-200 bg-white">
             {payload.annotations.map((a) => (
               <li key={a.date} className="flex items-center justify-between px-4 py-2.5">
                 <button onClick={() => setSelected(a.date)} className="min-w-0 flex-1 text-left">
-                  <span className="font-mono text-[11px] text-neutral-400">{fmtDate(a.date, 'short')}</span>
-                  <span className="ml-2 truncate text-sm text-neutral-700">{a.title}</span>
+                  <span className="text-[11px] text-neutral-400">{fmtDate(a.date, 'short')}</span>
+                  {a.auto ? (
+                    <span className="ml-2 truncate text-sm italic text-neutral-600">“{a.caption}”</span>
+                  ) : (
+                    <span className="ml-2 truncate text-sm text-neutral-700">{a.title}</span>
+                  )}
                 </button>
-                <button
-                  onClick={() => update({ annotations: payload.annotations.filter((x) => x.date !== a.date) })}
-                  className="rounded-lg p-1.5 text-neutral-300 hover:text-red-600"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
+                <div className="flex flex-none items-center gap-2">
+                  {a.auto ? (
+                    <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[9px] font-medium uppercase tracking-wide text-blue-600">auto</span>
+                  ) : null}
+                  <button
+                    onClick={() => update({ annotations: payload.annotations.filter((x) => x.date !== a.date) })}
+                    className="rounded-lg p-1.5 text-neutral-300 hover:text-red-600"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
               </li>
             ))}
           </ul>
