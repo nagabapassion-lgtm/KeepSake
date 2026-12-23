@@ -13,6 +13,11 @@ export default function KeepsakeCard({ payload, theme }: { payload: WrappedPaylo
   const [error, setError] = useState(false)
   const year = typeof stats.year === 'number' ? stats.year : 2026
 
+  // the owner's pick (uploaded in the studio) — the friend's own local pick wins
+  const ownerPhoto = payload.photos.friend?.url ?? null
+  const youPhoto = friendPhoto ?? ownerPhoto
+  const youCaption = ownerPhoto && !friendPhoto ? payload.photos.friend?.caption || 'you' : 'you'
+
   function onPickPhoto(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     if (!file) return
@@ -66,8 +71,8 @@ export default function KeepsakeCard({ payload, theme }: { payload: WrappedPaylo
           ) : null}
 
           <figure className={'wv-polaroid w-1/2 ' + (payload.photos.hero ? 'rotate-2' : '-rotate-1 mx-auto')}>
-            {friendPhoto ? (
-              <img src={friendPhoto} alt="you" className="aspect-[4/5] w-full object-cover" />
+            {youPhoto ? (
+              <img src={youPhoto} alt="you" className="aspect-[4/5] w-full object-cover" />
             ) : (
               <div className="flex aspect-[4/5] w-full items-center justify-center bg-neutral-100">
                 <div className="flex flex-col items-center gap-1.5 text-neutral-400">
@@ -76,7 +81,7 @@ export default function KeepsakeCard({ payload, theme }: { payload: WrappedPaylo
                 </div>
               </div>
             )}
-            <figcaption className="pt-1.5 text-center font-mono text-[10px] lowercase tracking-[0.14em] text-neutral-500">you</figcaption>
+            <figcaption className="pt-1.5 text-center font-mono text-[10px] lowercase tracking-[0.14em] text-neutral-500">{youCaption}</figcaption>
           </figure>
         </div>
 
@@ -103,9 +108,10 @@ export default function KeepsakeCard({ payload, theme }: { payload: WrappedPaylo
         </div>
       </div>
 
-      {/* controls (outside the captured card) — on the light lower zone */}
+      {/* controls (outside the captured card) — on the light lower zone. With an
+          owner-uploaded photo the friend goes straight to saving the card. */}
       <div className="mt-4 flex flex-col gap-3">
-        {friendPhoto ? (
+        {youPhoto && ownerPhoto ? null : friendPhoto ? (
           <div className="flex items-center justify-between rounded-xl border border-[var(--wv-ink-dim)] px-4 py-2.5">
             <span className="text-[10px] font-medium text-[var(--wv-ink-soft)]">your photo stays in this browser</span>
             <button onClick={() => setFriendPhoto(null)} className="flex items-center gap-1 text-[10px] font-medium text-[var(--wv-ink)]">

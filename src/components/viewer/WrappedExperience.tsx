@@ -24,7 +24,8 @@ interface Props {
 
 /**
  * The full 4-act friend experience. Used by /w/:slug (live) and the admin
- * phone preview (controlled stage, no gate).
+ * phone preview (controlled stage, no gate). The reply card always renders —
+ * in preview it shows with sending disabled so owners see the real flow.
  */
 export default function WrappedExperience({ record, mode, stage: stageProp, onStageChange, replyHandler }: Props) {
   const [internalStage, setInternalStage] = useState<Stage>('cover')
@@ -93,9 +94,10 @@ export default function WrappedExperience({ record, mode, stage: stageProp, onSt
               payload={payload}
               onRestart={restart}
               replySlot={
-                mode === 'live' && replyHandler ? (
-                  <ReplyBox onSubmit={replyHandler} />
-                ) : null
+                <ReplyBox
+                  preview={mode === 'preview' || !replyHandler}
+                  onSubmit={replyHandler ?? (async () => undefined)}
+                />
               }
             />
           )}

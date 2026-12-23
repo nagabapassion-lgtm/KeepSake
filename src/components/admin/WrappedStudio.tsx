@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { BarChart3, CalendarHeart, ChevronLeft, FileUp, ImageIcon, ListChecks, LoaderCircle, Save, Send } from 'lucide-react'
 import { useRepo } from '../../lib/repository'
 import { useToast } from '../shared/Toast'
 import { createEmptyPayload, mapParsedStats, seedDayAnnotations } from '../../lib/statsMap'
+import { restoreAutoHighlights } from '../../lib/autoSeed'
 import { generateSlug } from '../../lib/utils'
 import type { ParsedChatResult, WrappedPayload, WrappedRecord } from '../../types/wrapped'
 import ChatImportTab, { type AppliedParse } from './ChatImportTab'
@@ -56,6 +57,7 @@ export default function WrappedStudio() {
   const [tab, setTab] = useState<TabId>('import')
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
+  const healedRef = useRef<string | null>(null)
 
   // load existing record
   useEffect(() => {
@@ -74,6 +76,22 @@ export default function WrappedStudio() {
         }
         setRecord(found)
         setSlugTouched(true)
+        // self-heal: wrappeds saved before the auto-highlight feature (or with
+        // auto picks cleared) get their automatic grid messages back — once per
+        // record, never blocking the load, save still stays in the owner's hands
+        if (found.payload.stats && !found.payload.annotations.some((a) => a.auto) && healedRef.current !== found.id) {
+          healedRef.current = found.id
+          restoreAutoHighlights(repo, found.id, found.payload)
+            .then((merged) => {
+              if (!merged || cancelled) return
+              const added = merged.length - found.payload.annotations.length
+              if (added <= 0) return
+              setRecord((rec) => (rec.id === found.id ? { ...rec, payload: { ...rec.payload, annotations: merged } } : rec))
+              setDirty(true)
+              toast(`${added} auto-picked day messages restored — press Save to keep them`)
+            })
+            .catch(() => undefined)
+        }
       } catch (e) {
         if (!cancelled) {
           toast(e instanceof Error ? e.message : 'Load failed', 'err')
@@ -247,7 +265,7 @@ export default function WrappedStudio() {
               <ChatImportTab recordId={record.id} onApplied={applyParsed} hasStats={!!record.payload.stats} />
             ) : null}
             {tab === 'stats' ? <StatsTab payload={record.payload} update={updatePayload} /> : null}
-            {tab === 'grid' ? <HeatmapAnnotatorTab payload={record.payload} update={updatePayload} repo={repo} /> : null}
+            {tab === 'grid' ? <HeatmapAnnotatorTab recordId={record.id} payload={record.payload} update={updatePayload} repo={repo} /> : null}
             {tab === 'quiz' ? (
               <QuizCuratorTab payload={record.payload} update={updatePayload} parsed={parsed} meName={meName} friendName={friendName} />
             ) : null}
@@ -267,6 +285,7 @@ export default function WrappedStudio() {
                 }}
                 onSave={save}
                 saving={saving}
+                repo={repo}
               />
             ) : null}
           </div>

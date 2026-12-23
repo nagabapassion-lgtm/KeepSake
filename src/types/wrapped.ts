@@ -154,6 +154,8 @@ export interface WrappedPayload {
   photos: {
     hero?: PhotoAsset
     closing?: PhotoAsset
+    /** the "you" polaroid on the keepsake card — uploaded by the owner */
+    friend?: PhotoAsset
   }
   keepsakeEnabled: boolean
   letter: string

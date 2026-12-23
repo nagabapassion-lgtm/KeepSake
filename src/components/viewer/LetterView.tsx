@@ -13,6 +13,7 @@ export default function LetterView({
 }: {
   payload: WrappedPayload
   onRestart: () => void
+  /** the friend's reply card — rendered immediately below the letter card */
   replySlot?: ReactNode
 }) {
   const [theme, setTheme] = useState<ThemeId>(payload.theme)
@@ -93,10 +94,11 @@ export default function LetterView({
               <ExternalLink className="h-4 w-4 flex-none text-[var(--wv-muted)]" />
             </a>
           ) : null}
-
-          {replySlot}
         </div>
       </div>
+
+      {/* the reply — its own floating card, immediately below the letter card */}
+      {replySlot ? <div className="px-5 pt-4">{replySlot}</div> : null}
 
       {/* the keepsake keeps its own frame, floating below the letter card */}
       <div className="px-5">

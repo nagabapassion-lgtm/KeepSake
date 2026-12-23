@@ -28,9 +28,9 @@
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="Wrapped & Vault — a year of messages, wrapped." />
-    <!-- NOTE: once deployed, make og:image absolute so WhatsApp always renders
-         the card, e.g. content="https://<your-domain>/og-image.png" — see
-         GO-LIVE-CHECKLIST.md. -->
+    <!-- WhatsApp needs ABSOLUTE image URLs. The edge middleware (middleware.ts)
+         rewrites these tags to the live origin on every /w/:slug request — no
+         manual edit after deploy. This static shell is the fallback. -->
 
     <!-- Twitter / X -->
     <meta name="twitter:card" content="summary_large_image" />

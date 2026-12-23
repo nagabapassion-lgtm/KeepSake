@@ -1,6 +1,9 @@
-import { Copy, ExternalLink, LinkIcon, LoaderCircle, RefreshCw, Save, Trash2 } from 'lucide-react'
+import { useState } from 'react'
+import { Copy, ExternalLink, ImagePlus, LinkIcon, LoaderCircle, RefreshCw, Save, Trash2 } from 'lucide-react'
 import type { WrappedRecord } from '../../types/wrapped'
 import { copyText, shareLink, slugifyEditable } from '../../lib/utils'
+import { compressImage } from '../../lib/imageCompress'
+import type { Repository } from '../../lib/repository'
 import { useToast } from '../shared/Toast'
 
 interface Props {
@@ -13,6 +16,7 @@ interface Props {
   onClearProtection: () => void
   onSave: () => void
   saving: boolean
+  repo: Repository
 }
 
 export default function PublishTab({
@@ -25,9 +29,25 @@ export default function PublishTab({
   onClearProtection,
   onSave,
   saving,
+  repo,
 }: Props) {
   const toast = useToast()
   const payload = record.payload
+  const [uploading, setUploading] = useState(false)
+
+  async function uploadFriendPhoto(file: File) {
+    setUploading(true)
+    try {
+      const { blob, type } = await compressImage(file)
+      const url = await repo.uploadPhoto(blob, type)
+      onField({ payload: { ...payload, photos: { ...payload.photos, friend: { url } } } })
+      toast('Photo added — it fills the "you" polaroid on their card')
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Upload failed', 'err')
+    } finally {
+      setUploading(false)
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -52,6 +72,40 @@ export default function PublishTab({
           placeholder={'Write it like you would on paper…\n\nLeave a blank line between paragraphs — they will be typeset separately.'}
           className="wv-input mt-1 w-full resize-y px-4 py-3 text-[15px] leading-[1.7]"
         />
+      </div>
+
+      {/* photo for their card — the "you" polaroid on the keepsake */}
+      <div>
+        <p className="text-[10px] font-medium uppercase tracking-[0.15em] text-slate-400">photo for their card (optional)</p>
+        {uploading ? (
+          <div className="mt-1 flex h-20 items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-4 text-[11px] font-medium text-blue-700">
+            <LoaderCircle className="h-4 w-4 animate-spin" /> uploading photo…
+          </div>
+        ) : payload.photos.friend ? (
+          <div className="relative mt-1 w-32">
+            <img src={payload.photos.friend.url} alt="their card photo" className="aspect-[4/5] w-full rounded-lg border border-neutral-200 object-cover" />
+            <button
+              onClick={() => onField({ payload: { ...payload, photos: { ...payload.photos, friend: undefined } } })}
+              title="Remove photo"
+              className="absolute right-1.5 top-1.5 rounded-full bg-white/90 p-1.5 text-red-600 shadow"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        ) : (
+          <label className="mt-1 flex h-20 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-neutral-300 text-xs text-neutral-400">
+            <ImagePlus className="h-4 w-4" /> upload a photo of them — it fills the "you" polaroid on the keepsake
+            <input
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => e.target.files?.[0] && uploadFriendPhoto(e.target.files[0])}
+            />
+          </label>
+        )}
+        <p className="mt-1.5 text-[9px] font-medium leading-relaxed text-slate-400">
+          you pick the picture — your friend just opens the card and saves it
+        </p>
       </div>
 
       {/* song */}
@@ -110,8 +164,19 @@ export default function PublishTab({
             onClick={async () => (await copyText(shareLink(record.slug))) && toast('Share link copied')}
             className="wv-btn-ghost flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full text-xs font-medium"
           >
-            <Copy className="h-3.5 w-3.5" /> copy share link
+            <Copy className="h-3.5 w-3.5" /> copy link
           </button>
+          <a
+            href={`https://wa.me/?text=${encodeURIComponent(`open your wrapped: ${shareLink(record.slug)}`)}`}
+            target="_blank"
+            rel="noreferrer"
+            className="wv-btn-ghost flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full text-xs font-medium no-underline"
+          >
+            <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="currentColor" aria-hidden="true">
+              <path d="M12.04 2a9.9 9.9 0 0 0-8.57 14.87L2 22l5.27-1.38A9.9 9.9 0 1 0 12.04 2Zm0 1.8a8.1 8.1 0 1 1-4.1 15.09l-.3-.18-3.12.82.83-3.04-.2-.31A8.1 8.1 0 0 1 12.04 3.8Zm-3.1 4.06c-.18 0-.46.07-.7.32-.24.25-.92.9-.92 2.19 0 1.28.94 2.52 1.07 2.7.13.17 1.83 2.93 4.53 3.99 2.24.88 2.7.71 3.19.66.49-.04 1.57-.64 1.8-1.27.22-.62.22-1.16.16-1.27-.07-.11-.25-.18-.52-.31-.27-.14-1.57-.77-1.81-.86-.24-.09-.42-.13-.6.14-.17.24-.68.85-.83 1.03-.16.17-.31.19-.58.06-.27-.14-1.13-.42-2.15-1.32-.8-.71-1.33-1.59-1.49-1.86-.15-.27-.02-.42.12-.55.12-.12.27-.31.4-.47.14-.16.19-.27.28-.45.09-.17.05-.33-.02-.46-.07-.14-.6-1.44-.82-1.97-.22-.53-.44-.46-.6-.47h-.53Z" />
+            </svg>
+            share on whatsapp
+          </a>
           <a
             href={`/w/${record.slug}`}
             target="_blank"

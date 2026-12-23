@@ -33,6 +33,8 @@ export interface Repository {
   // raw chat source vault (owner-only)
   saveChatUpload(wrappedId: string, filename: string, content: string, messages: number): Promise<ChatUploadInfo>
   getChatUpload(wrappedId: string): Promise<ChatUploadInfo | null>
+  /** full raw text of the stored source (owner-only) — used to restore auto highlights */
+  getChatSource(wrappedId: string): Promise<string | null>
   deleteChatUpload(wrappedId: string): Promise<void>
   // public viewer
   getMeta(slug: string): Promise<PublicMeta>
@@ -201,6 +203,16 @@ export class SupabaseRepository implements Repository {
       .maybeSingle()
     if (error) throw error
     return data ? { wrappedId: data.wrapped_id, filename: data.filename, messages: data.messages, savedAt: data.updated_at } : null
+  }
+
+  async getChatSource(wrappedId: string): Promise<string | null> {
+    const { data, error } = await requireSupabase()
+      .from('chat_uploads')
+      .select('content')
+      .eq('wrapped_id', wrappedId)
+      .maybeSingle()
+    if (error) throw error
+    return data?.content ?? null
   }
 
   async deleteChatUpload(wrappedId: string): Promise<void> {
