@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { CheckCircle2, CloudUpload, Database, FileText, LoaderCircle, ShieldCheck, Trash2, Upload } from 'lucide-react'
+import { CheckCircle2, CloudUpload, FileText, LoaderCircle, Trash2, Upload } from 'lucide-react'
 import { parseWhatsAppChat, type ParseOptions } from '../../lib/chatParser'
 import { useRepo, type ChatUploadInfo } from '../../lib/repository'
 import type { ParsedChatResult } from '../../types/wrapped'

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ArrowRight, Gift, ShieldCheck } from 'lucide-react'
+import { ArrowRight, Gift } from 'lucide-react'
 import { THEME_LIST } from '../lib/themes'
 
 export default function HomePage() {

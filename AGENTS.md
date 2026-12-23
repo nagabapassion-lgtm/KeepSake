@@ -102,3 +102,8 @@ before finishing its turn. Keep entries short, factual, and newest-first.
 - Simplified story cards to horizontal hide/show controls and removed the computed stat snapshot.
 - Added numbered current-step guidance and a next-step action to the studio flow.
 - No schema changes.
+
+## 2026-12-23 · Copilot CLI · fixed deployment build blockers
+- Removed unused lucide-react imports from the chat import UI and home page.
+- Verified the production build and parser tests.
+- No schema changes.
