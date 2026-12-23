@@ -42,10 +42,7 @@ export default function HomePage() {
           ))}
         </div>
 
-        <p className="mt-6 flex items-center justify-center gap-2 text-[10px] font-medium uppercase tracking-[0.2em] text-[#9db0d6]">
-          <ShieldCheck className="h-3.5 w-3.5" />
-          chats parsed locally in your browser
-        </p>
+        
       </div>
     </div>
   )

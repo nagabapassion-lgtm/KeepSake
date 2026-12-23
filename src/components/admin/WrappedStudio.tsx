@@ -240,7 +240,7 @@ export default function WrappedStudio() {
       <div className="mt-6 grid items-start gap-8 lg:grid-cols-[1fr_400px]">
         {/* left: tabs */}
         <div className="min-w-0">
-          <div className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-blue-100 bg-blue-50/70 px-4 py-3">
+          <div className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-blue-100  px-4 py-3">
             <div>
               <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-blue-600">
                 Step {activeStep + 1} of {TABS.length}

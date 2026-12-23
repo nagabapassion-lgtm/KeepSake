@@ -121,24 +121,13 @@ export default function ChatImportTab({ recordId, onApplied, hasStats }: Props) 
 
   return (
     <div className="space-y-5">
-      <div className="wv-glass rounded-2xl px-4 py-3">
-        <p className="flex items-center gap-2 text-[13px] font-medium text-blue-900">
-          <ShieldCheck className="h-4 w-4 flex-none text-blue-600" />
-          Parsed locally in your browser — then the raw source is kept in your private vault.
-        </p>
-        <p className="mt-1 pl-6 text-[10px] font-medium leading-relaxed text-slate-500">
-          the vault is owner-only (row level security) · friends only ever receive the sanitized stats · nothing is ever exposed on the public link
-        </p>
-      </div>
+      
 
       {/* stored source status */}
       {stored ? (
         <div className="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3">
-          <p className="flex min-w-0 items-center gap-2 font-mono text-[11px] text-emerald-700">
-            <Database className="h-3.5 w-3.5 flex-none" />
-            <span className="truncate">
-              {stored.filename} · {fmtNumber(stored.messages)} msgs · saved in vault {fmtDate(stored.savedAt.slice(0, 10))}
-            </span>
+          <p className="flex min-w-0 items-center gap-2 font-sans text-[11px] text-emerald-700">
+            Delete Chat
           </p>
           <button onClick={removeStored} title="Remove the stored source" className="flex flex-none items-center gap-1 text-[10px] font-medium text-emerald-700 underline">
             <Trash2 className="h-3 w-3" /> remove

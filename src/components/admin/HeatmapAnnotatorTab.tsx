@@ -97,7 +97,7 @@ export default function HeatmapAnnotatorTab({ recordId, payload, update, repo }:
       {/* auto-picked day highlights */}
       {autoPicks.length > 0 ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3">
-          <p className="min-w-0 flex-1 text-[12px] leading-snug text-blue-800">
+          <p className="min-w-0 flex-1 text-[12px] leading-snug text-black-800">
             <Quote className="-mt-0.5 mr-1 inline h-3.5 w-3.5" />
             Every day ships with an auto-picked highlight message — {autoPicks.length} so far. Tap a day to rewrite or remove it.
           </p>
