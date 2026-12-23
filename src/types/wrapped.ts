@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// Wrapped & Vault — shared types (single source of truth for admin + viewer)
+// KeepSake — shared types (single source of truth for admin + viewer)
 // ---------------------------------------------------------------------------
 
 export type ThemeId = 'aurora' | 'porcelain' | 'obsidian' | 'editorial' | 'evergreen'

@@ -53,7 +53,7 @@ export default function LoginGate() {
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[linear-gradient(135deg,#2563eb,#1d4ed8)] shadow-[0_10px_22px_-10px_rgba(29,78,216,0.8)]">
           <Gift className="h-5 w-5 text-white" strokeWidth={1.5} />
         </div>
-        <h1 className="mt-4 text-center text-xl font-semibold tracking-tight text-slate-900">wrapped &amp; vault</h1>
+        <h1 className="mt-4 text-center text-xl font-semibold tracking-tight text-slate-900">KeepSake</h1>
         <p className="mt-1 text-center text-[10px] font-medium uppercase tracking-[0.25em] text-slate-400">the studio</p>
 
         <form onSubmit={submit} className="mt-8 space-y-3">

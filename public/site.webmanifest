@@ -1,6 +1,6 @@
 {
-  "name": "Wrapped & Vault",
-  "short_name": "Wrapped",
+  "name": "KeepSake",
+  "short_name": "KeepSake",
   "description": "Turn a year of WhatsApp messages into a private, interactive gift your friend opens for the New Year.",
   "start_url": "/",
   "display": "standalone",

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Download, ImageIcon, X } from 'lucide-react'
+import { Download, ImageIcon, Sparkles, X } from 'lucide-react'
 import { toPng } from 'html-to-image'
 import type { ThemeId, WrappedPayload } from '../../types/wrapped'
 import { THEMES } from '../../lib/themes'
@@ -55,7 +55,7 @@ export default function KeepsakeCard({ payload, theme }: { payload: WrappedPaylo
         style={{ background: THEMES[theme].card, color: THEMES[theme].fg }}
       >
         <div className="flex items-baseline justify-between font-mono text-[10px] uppercase tracking-[0.25em]" style={{ color: THEMES[theme].muted }}>
-          <span>wrapped &amp; vault</span>
+          <span>KeepSake</span>
           <span>{year}</span>
         </div>
 
@@ -102,9 +102,11 @@ export default function KeepsakeCard({ payload, theme }: { payload: WrappedPaylo
               <div className="wv-receipt-rule" />
             </div>
           ))}
-          <p className="mt-3 text-center text-[12px] font-medium lowercase tracking-[0.3em]" style={{ color: THEMES[theme].accent }}>
-            happy new year
-          </p>
+          <div className="mt-4 flex items-center justify-center gap-2" style={{ color: THEMES[theme].accent }}>
+            <Sparkles className="h-4 w-4 flex-none" strokeWidth={1.5} />
+            <p className="text-[13px] font-semibold uppercase tracking-[0.26em]">Happy New Year</p>
+            <Sparkles className="h-4 w-4 flex-none" strokeWidth={1.5} />
+          </div>
         </div>
       </div>
 

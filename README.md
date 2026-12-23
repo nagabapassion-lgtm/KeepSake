@@ -1,4 +1,4 @@
-# Wrapped & Vault
+# KeepSake
 
 Turn an exported WhatsApp chat into a private, interactive New Year gift — a **friendship wrapped**, a **2026 commit heatmap**, a **"who said it?"** game, and your New Year letter. Managed from a private studio, opened by one unguessable link.
 
@@ -85,4 +85,4 @@ npm run test:parser   # 29 parser assertions: formats, media, system lines, medi
 1. **Friendship wrapped** — 5 centered story cards you swipe (or tap the arrows): totals, split ratio, who texts first, reply medians, peak hours, streaks, emojis.
 2. **Year in commits** — 7×53 GitHub-style 2026 heatmap shaded by real daily volume; annotated days hold memories; Dec 31 is the New Year finale tile.
 3. **Who said it?** — 5–7 curated quotes with dates, reveal notes and a score.
-4. **Letter & keepsake** — your New Year letter, photos, song, theme switcher, and the "add your photo & save PNG" card.
+4. **Letter & keepsake** — your New Year letter, photos, song, and the "add your photo & save PNG" card.

@@ -2,7 +2,7 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
-// Wrapped & Vault — Vite config
+// KeepSake — Vite config
 // Dev server binds 0.0.0.0:3000 (sandbox preview gateway + production parity).
 export default defineConfig({
   plugins: [react(), tailwindcss()],

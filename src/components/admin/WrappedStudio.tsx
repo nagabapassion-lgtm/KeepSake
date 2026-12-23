@@ -17,13 +17,13 @@ import PhonePreview from './PhonePreview'
 
 type TabId = 'import' | 'stats' | 'grid' | 'quiz' | 'photos' | 'publish'
 
-const TABS: Array<{ id: TabId; label: string; icon: typeof FileUp }> = [
-  { id: 'import', label: 'Chat import', icon: FileUp },
-  { id: 'stats', label: 'Wrapped stats', icon: BarChart3 },
-  { id: 'grid', label: 'Commit grid', icon: CalendarHeart },
-  { id: 'quiz', label: 'Who said it?', icon: ListChecks },
-  { id: 'photos', label: 'Photos', icon: ImageIcon },
-  { id: 'publish', label: 'Letter & publish', icon: Send },
+const TABS: Array<{ id: TabId; label: string; icon: typeof FileUp; guidance: string }> = [
+  { id: 'import', label: 'Chat import', icon: FileUp, guidance: 'Start here: upload and parse your chat.' },
+  { id: 'stats', label: 'Wrapped stats', icon: BarChart3, guidance: 'Next: check names, theme, and story-card visibility.' },
+  { id: 'grid', label: 'Commit grid', icon: CalendarHeart, guidance: 'Add the day highlights you want to remember.' },
+  { id: 'quiz', label: 'Who said it?', icon: ListChecks, guidance: 'Choose the quote questions for your friend.' },
+  { id: 'photos', label: 'Photos', icon: ImageIcon, guidance: 'Add the photos that make the story yours.' },
+  { id: 'publish', label: 'Letter & publish', icon: Send, guidance: 'Finish with your letter, passcode, and publish settings.' },
 ]
 
 function newRecord(): WrappedRecord {
@@ -198,6 +198,8 @@ export default function WrappedStudio() {
   }, [dirty])
 
   const previewRecord = useMemo<WrappedRecord>(() => ({ ...record, slug: record.slug || 'preview' }), [record])
+  const activeStep = TABS.findIndex((t) => t.id === tab)
+  const nextStep = TABS[activeStep + 1]
 
   if (loading) {
     return (
@@ -238,6 +240,23 @@ export default function WrappedStudio() {
       <div className="mt-6 grid items-start gap-8 lg:grid-cols-[1fr_400px]">
         {/* left: tabs */}
         <div className="min-w-0">
+          <div className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-blue-100 bg-blue-50/70 px-4 py-3">
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-blue-600">
+                Step {activeStep + 1} of {TABS.length}
+              </p>
+              <p className="mt-1 text-xs font-medium text-slate-700">{TABS[activeStep].guidance}</p>
+            </div>
+            {nextStep ? (
+              <button
+                onClick={() => setTab(nextStep.id)}
+                className="wv-btn-ghost flex-none rounded-full px-3 py-2 text-[10px] font-semibold text-blue-700"
+              >
+                Next: {nextStep.label}
+              </button>
+            ) : null}
+          </div>
+
           <div className="wv-scroll flex gap-1.5 overflow-x-auto pb-1">
             {TABS.map((t, i) => {
               const Icon = t.icon

@@ -1,5 +1,5 @@
 -- ============================================================================
--- Wrapped & Vault — Supabase schema
+-- KeepSake — Supabase schema
 -- Run this whole file in the Supabase SQL editor (or `supabase db push`).
 -- Safe to re-run: it uses IF NOT EXISTS / OR REPLACE everywhere.
 -- ============================================================================

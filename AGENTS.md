@@ -95,3 +95,10 @@ before finishing its turn. Keep entries short, factual, and newest-first.
 ## 2026-12-22 · repo commits by owner · pushed to github.com/nagabapassion-lgtm/Our-Wrapped
 - `4e97a65` feat: add core functionality for Wrapped & Vault application (the delivered build, synced to git).
 - `c0e701c` feat: enhance admin functionality with password recovery and error handling — `PasswordRecovery.tsx` (new), `LoginGate`, `AdminPage`, `AdminLayout`, `DashboardList`, `WrappedStudio`, `PhotosTab`, `repository.tsx` (Session-based auth, `getSession`/`resetPassword`/`updatePassword`, auth loading + recovery mode), `supabase.ts` (env trimming), `schema.sql` (grants + RPC param order), `vite.config.ts` (optimizeDeps), `package.json` (lucide-react pinned to 1.94.0).
+
+## 2026-12-23 · Copilot CLI · KeepSake rebrand and studio flow cleanup
+- Renamed the app across UI, metadata, manifest, README, package metadata, comments, and the WhatsApp share image.
+- Removed the act-4 theme switcher; made the New Year PNG phrase more expressive.
+- Simplified story cards to horizontal hide/show controls and removed the computed stat snapshot.
+- Added numbered current-step guidance and a next-step action to the studio flow.
+- No schema changes.

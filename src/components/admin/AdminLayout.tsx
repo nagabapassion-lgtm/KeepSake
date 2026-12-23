@@ -16,7 +16,7 @@ export default function AdminLayout({ children }: { children?: ReactNode }) {
             <span className="flex h-8 w-8 flex-none items-center justify-center rounded-lg bg-[linear-gradient(135deg,#2563eb,#1d4ed8)] shadow-[0_8px_18px_-8px_rgba(29,78,216,0.7)]">
               <Gift className="h-4 w-4 text-white" strokeWidth={1.5} />
             </span>
-            <span className="truncate text-[15px] font-semibold tracking-tight text-slate-900">wrapped &amp; vault</span>
+            <span className="truncate text-[15px] font-semibold tracking-tight text-slate-900">KeepSake</span>
             <span className="hidden rounded-full border border-slate-200 px-2 py-0.5 text-[9px] font-medium uppercase tracking-[0.2em] text-slate-400 sm:inline">
               studio
             </span>
