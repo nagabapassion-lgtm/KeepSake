@@ -24,7 +24,7 @@ export default function ReplyBox({ onSubmit }: { onSubmit: (message: string) => 
   if (sent) {
     return (
       <div className="wv-surface mt-8 flex flex-col items-center gap-2 rounded-2xl px-6 py-7 text-center">
-        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--wv-accent)] text-[var(--wv-bg)]">
+        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--wv-accent)] text-[var(--wv-on-accent)]">
           <Heart className="h-5 w-5" />
         </span>
         <p className="text-sm font-semibold text-[var(--wv-fg)]">Sent — happy New Year.</p>
@@ -49,7 +49,7 @@ export default function ReplyBox({ onSubmit }: { onSubmit: (message: string) => 
           <button
             onClick={send}
             disabled={!text.trim() || sending}
-            className="flex h-9 items-center gap-2 rounded-full bg-[var(--wv-accent)] px-4 text-xs font-semibold text-[var(--wv-bg)] disabled:opacity-40"
+            className="flex h-9 items-center gap-2 rounded-full bg-[var(--wv-accent)] px-4 text-xs font-semibold text-[var(--wv-on-accent)] disabled:opacity-40"
           >
             <Send className="h-3.5 w-3.5" />
             {sending ? 'sending…' : 'send'}

@@ -86,11 +86,6 @@ export default function WrappedDeck({ payload, onDone }: DeckProps) {
 
       {/* the stage — one floating card, truly centered */}
       <div className="relative min-h-0 flex-1 overflow-hidden">
-        {/* soft accent halo behind the card, the "floating" glow */}
-        <div
-          className="pointer-events-none absolute inset-0"
-          style={{ background: 'radial-gradient(52% 42% at 50% 50%, color-mix(in srgb, var(--wv-accent) 10%, transparent), transparent 72%)' }}
-        />
         <div
           className="flex h-full will-change-transform"
           style={{
@@ -125,8 +120,7 @@ export default function WrappedDeck({ payload, onDone }: DeckProps) {
             aria-label="Previous card"
             onClick={() => go(index - 1)}
             disabled={index === 0}
-            className="flex h-11 w-11 items-center justify-center rounded-full border border-[var(--wv-line)] bg-[var(--wv-card)] text-[var(--wv-fg)] shadow-[0_10px_22px_-14px_rgba(0,0,0,0.5)] transition-opacity disabled:opacity-30"
-          >
+            className="flex h-11 w-11 items-center justify-center rounded-full border border-[var(--wv-line)] bg-[var(--wv-card)] text-[var(--wv-fg)] shadow-[0_10px_22px_-14px_rgba(0,0,0,0.5)] transition-opacity disabled:opacity-30">
             <ChevronLeft className="h-5 w-5" strokeWidth={2} />
           </button>
 
@@ -134,7 +128,7 @@ export default function WrappedDeck({ payload, onDone }: DeckProps) {
             {cards.map((c, i) => (
               <span
                 key={c.id}
-                className={'h-1.5 w-1.5 rounded-full transition-colors ' + (i === index ? 'bg-[var(--wv-accent)]' : 'bg-[var(--wv-line)]')}
+                className={'h-1.5 w-1.5 rounded-full transition-colors ' + (i === index ? 'bg-[var(--wv-ink)]' : 'bg-[var(--wv-ink-dim)]')}
               />
             ))}
           </div>
@@ -145,7 +139,7 @@ export default function WrappedDeck({ payload, onDone }: DeckProps) {
             className={
               'flex h-11 w-11 items-center justify-center rounded-full transition-opacity ' +
               (atEnd
-                ? 'bg-[var(--wv-accent)] text-[var(--wv-bg)] shadow-[0_10px_24px_-12px_rgba(0,0,0,0.5)]'
+                ? 'bg-[var(--wv-accent)] text-[var(--wv-on-accent)] shadow-[0_10px_24px_-12px_rgba(0,0,0,0.5)]'
                 : 'border border-[var(--wv-line)] bg-[var(--wv-card)] text-[var(--wv-fg)] shadow-[0_10px_22px_-14px_rgba(0,0,0,0.5)]')
             }
           >
@@ -154,9 +148,9 @@ export default function WrappedDeck({ payload, onDone }: DeckProps) {
         </div>
 
         {index === 0 ? (
-          <p className="text-[9px] font-medium uppercase tracking-[0.25em] text-[var(--wv-muted)]">swipe, or use the arrows</p>
+          <p className="text-[9px] font-medium uppercase tracking-[0.25em] text-[var(--wv-ink-soft)]">swipe, or use the arrows</p>
         ) : atEnd ? (
-          <p className="text-[9px] font-medium uppercase tracking-[0.25em] text-[var(--wv-muted)]">one more tap for the year grid →</p>
+          <p className="text-[9px] font-medium uppercase tracking-[0.25em] text-[var(--wv-ink-soft)]">one more tap for the year grid →</p>
         ) : null}
       </div>
     </div>
@@ -357,7 +351,7 @@ const DECK_CARDS: CardDef[] = [
           ) : null}
           <button
             onClick={advance}
-            className="flex h-12 items-center justify-center gap-2 rounded-full bg-[var(--wv-accent)] px-7 text-sm font-semibold text-[var(--wv-bg)]"
+            className="flex h-12 items-center justify-center gap-2 rounded-full bg-[var(--wv-accent)] px-7 text-sm font-semibold text-[var(--wv-on-accent)]"
           >
             See the year <ArrowRight className="h-4 w-4" />
           </button>

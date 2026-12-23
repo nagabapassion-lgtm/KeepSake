@@ -132,7 +132,7 @@ export function HeatGrid({ dailyCounts, annotations = {}, onDayClick, compact }:
         {/* scroll cue */}
         {!scrolled && !compact ? (
           <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center">
-            <div className="absolute right-0 h-full w-10" style={{ background: 'linear-gradient(to left, var(--wv-bg), transparent)' }} />
+            <div className="absolute right-0 h-full w-10" style={{ background: 'linear-gradient(to left, var(--wv-fade, var(--wv-bg)), transparent)' }} />
             <ChevronRight className="wv-cue relative mr-1 h-4 w-4 text-[var(--wv-accent)]" />
           </div>
         ) : null}
@@ -211,7 +211,7 @@ export function DaySheet({
         {isFinale && onContinue ? (
           <button
             onClick={onContinue}
-            className="mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[var(--wv-accent)] text-sm font-semibold text-[var(--wv-bg)]"
+            className="mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[var(--wv-accent)] text-sm font-semibold text-[var(--wv-on-accent)]"
           >
             <Sparkles className="h-4 w-4" />
             Continue the story
@@ -243,21 +243,25 @@ export default function CommitHeatmap({ payload, onContinue, onOpenDay }: {
   for (const a of payload.annotations) annotationMap[a.date] = a
 
   return (
-    <div className="flex h-full flex-col px-5 py-6">
-      <div className="mb-5">
-        <p className="text-[11px] font-medium uppercase tracking-[0.28em] text-[var(--wv-muted)]">act 2 · the year in commits</p>
-        <h2 className="mt-2 text-[26px] font-semibold tracking-tight">Every day we talked.</h2>
-        <p className="mt-1 text-sm leading-relaxed text-[var(--wv-muted)]">
-          Shaded by message count. Tap a day — the dotted ones hold a memory.
-        </p>
-      </div>
-      <div className="wv-surface rounded-2xl p-4">
-        <HeatGrid dailyCounts={stats.dailyCounts} annotations={annotationMap} onDayClick={onOpenDay} />
-      </div>
-      <div className="mt-auto pt-6">
+    <div className="flex h-full items-center justify-center px-5 py-6">
+      {/* the whole act lives on one floating card over the split, like the deck */}
+      <div className="wv-float-card wv-scroll max-h-full w-full max-w-[330px] overflow-y-auto rounded-[28px] px-6 py-7">
+        <div className="mb-5 text-center">
+          <p className="text-[11px] font-medium uppercase tracking-[0.28em] text-[var(--wv-muted)]">act 2 · the year in commits</p>
+          <h2 className="mt-2 text-[26px] font-semibold tracking-tight text-[var(--wv-fg)]">Every day we talked.</h2>
+          <p className="mt-1 text-sm leading-relaxed text-[var(--wv-muted)]">
+            Shaded by message count. Tap a day — the dotted ones hold a memory.
+          </p>
+        </div>
+        <div
+          className="wv-surface rounded-2xl p-4"
+          style={{ ['--wv-fade' as string]: 'color-mix(in srgb, var(--wv-fg) 7%, var(--wv-card))' }}
+        >
+          <HeatGrid dailyCounts={stats.dailyCounts} annotations={annotationMap} onDayClick={onOpenDay} />
+        </div>
         <button
           onClick={onContinue}
-          className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[var(--wv-accent)] text-sm font-semibold text-[var(--wv-bg)]"
+          className="mt-6 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[var(--wv-accent)] text-sm font-semibold text-[var(--wv-on-accent)]"
         >
           Play &ldquo;who said it?&rdquo;
         </button>

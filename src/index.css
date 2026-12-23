@@ -65,19 +65,37 @@
 .wv-input:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15); }
 
 /* ---------- viewer theme helpers (CSS vars applied by ThemeScope) ---------- */
+
+/* the split page — the reference design: deep saturated tone on the upper
+   half, a hard edge at 50%, then the light tint (with its gentle drift)
+   filling the lower half. Dark cards float centered over the seam. */
+.wv-page-bg {
+  background: linear-gradient(
+    180deg,
+    var(--wv-bg-top) 0%,
+    var(--wv-bg-top) 50%,
+    var(--wv-bg-bottom) 50%,
+    var(--wv-bg-bottom-2) 100%
+  );
+}
+
+/* raised inner panel — sits on the float card (or floats on the bg): slightly
+   lighter than the card on dark themes, slightly tinted on light ones */
 .wv-surface {
-  background: var(--wv-card);
+  background: color-mix(in srgb, var(--wv-fg) 7%, var(--wv-card));
   border: 1px solid var(--wv-line);
 }
 
-/* floating story card — layered elevation so the card sits above the page */
+/* floating story card — layered elevation so the dark card sits clearly above
+   the mid-tone page background (the reference's pattern: lighter back, dark
+   elevated card, generous shadow) */
 .wv-float-card {
   background: var(--wv-card);
   border: 1px solid color-mix(in srgb, var(--wv-fg) 9%, transparent);
   box-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.06),
-    0 10px 22px -12px rgba(0, 0, 0, 0.28),
-    0 34px 68px -30px rgba(0, 0, 0, 0.5);
+    0 1px 2px rgba(0, 0, 0, 0.08),
+    0 12px 28px -14px rgba(0, 0, 0, 0.34),
+    0 44px 88px -34px rgba(0, 0, 0, 0.55);
 }
 
 /* ---------- animations ---------- */
@@ -136,7 +154,8 @@
 .wv-cell-annotated::after {
   content: ""; position: absolute; left: 50%; bottom: 1px; transform: translateX(-50%);
   width: 4px; height: 4px; border-radius: 999px;
-  background: var(--wv-bg);
+  /* the grid lives on a wv-surface panel — match it, not the page tone */
+  background: color-mix(in srgb, var(--wv-fg) 7%, var(--wv-card));
   outline: 1px solid var(--wv-accent);
 }
 .wv-cell-finale {

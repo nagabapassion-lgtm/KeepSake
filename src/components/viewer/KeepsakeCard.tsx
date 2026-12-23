@@ -26,7 +26,7 @@ export default function KeepsakeCard({ payload, theme }: { payload: WrappedPaylo
     try {
       const dataUrl = await toPng(cardRef.current, {
         pixelRatio: 2,
-        backgroundColor: THEMES[theme].bg,
+        backgroundColor: THEMES[theme].card,
         cacheBust: true,
       })
       const a = document.createElement('a')
@@ -41,13 +41,13 @@ export default function KeepsakeCard({ payload, theme }: { payload: WrappedPaylo
   }
 
   return (
-    <div className="mt-8">
-      <p className="mb-3 text-[11px] font-medium uppercase tracking-[0.28em] text-[var(--wv-muted)]">the keepsake</p>
+    <div className="mx-auto mt-8 w-full max-w-[330px]">
+      <p className="mb-3 text-center text-[11px] font-medium uppercase tracking-[0.28em] text-[var(--wv-ink-soft)]">the keepsake</p>
 
       <div
         ref={cardRef}
         className="wv-keepsake-frame relative rounded-2xl p-5"
-        style={{ background: THEMES[theme].bg, color: THEMES[theme].fg }}
+        style={{ background: THEMES[theme].card, color: THEMES[theme].fg }}
       >
         <div className="flex items-baseline justify-between font-mono text-[10px] uppercase tracking-[0.25em]" style={{ color: THEMES[theme].muted }}>
           <span>wrapped &amp; vault</span>
@@ -103,17 +103,17 @@ export default function KeepsakeCard({ payload, theme }: { payload: WrappedPaylo
         </div>
       </div>
 
-      {/* controls (outside the captured card) */}
+      {/* controls (outside the captured card) — on the light lower zone */}
       <div className="mt-4 flex flex-col gap-3">
         {friendPhoto ? (
-          <div className="flex items-center justify-between rounded-xl border border-[var(--wv-line)] px-4 py-2.5">
-            <span className="text-[10px] font-medium text-[var(--wv-muted)]">your photo stays in this browser</span>
-            <button onClick={() => setFriendPhoto(null)} className="flex items-center gap-1 text-[10px] font-medium text-[var(--wv-muted)]">
+          <div className="flex items-center justify-between rounded-xl border border-[var(--wv-ink-dim)] px-4 py-2.5">
+            <span className="text-[10px] font-medium text-[var(--wv-ink-soft)]">your photo stays in this browser</span>
+            <button onClick={() => setFriendPhoto(null)} className="flex items-center gap-1 text-[10px] font-medium text-[var(--wv-ink)]">
               <X className="h-3 w-3" /> remove
             </button>
           </div>
         ) : (
-          <label className="flex h-12 cursor-pointer items-center justify-center gap-2 rounded-full border border-dashed border-[var(--wv-line)] text-sm text-[var(--wv-muted)]">
+          <label className="flex h-12 cursor-pointer items-center justify-center gap-2 rounded-full border border-dashed border-[var(--wv-ink-dim)] text-sm text-[var(--wv-ink)]">
             <ImageIcon className="h-4 w-4" />
             Add your photo &amp; save the card
             <input type="file" accept="image/*" className="hidden" onChange={onPickPhoto} />
@@ -123,13 +123,13 @@ export default function KeepsakeCard({ payload, theme }: { payload: WrappedPaylo
         <button
           onClick={savePng}
           disabled={busy}
-          className="flex h-12 items-center justify-center gap-2 rounded-full bg-[var(--wv-accent)] text-sm font-semibold text-[var(--wv-bg)] disabled:opacity-50"
+          className="flex h-12 items-center justify-center gap-2 rounded-full bg-[var(--wv-accent)] text-sm font-semibold text-[var(--wv-on-accent)] disabled:opacity-50"
         >
           <Download className="h-4 w-4" />
           {busy ? 'rendering…' : 'Save as PNG'}
         </button>
         {error ? <p className="text-center text-[10px] font-medium text-red-400">Export failed — try a different photo.</p> : null}
-        <p className="text-center text-[9px] font-medium text-[var(--wv-muted)]">
+        <p className="text-center text-[9px] font-medium text-[var(--wv-ink-soft)]">
           export happens in your browser · nothing is uploaded
         </p>
       </div>

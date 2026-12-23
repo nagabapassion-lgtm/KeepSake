@@ -48,17 +48,17 @@ export default function WrappedExperience({ record, mode, stage: stageProp, onSt
 
   return (
     <ThemeScope theme={payload.theme} className="relative flex h-full flex-col">
-      {/* act chrome — centered + pushed down a touch so the cards sit in the
-          true vertical center of the screen */}
+      {/* act chrome — transparent so the split page shows through (the header
+          lives in the deep upper zone) */}
       {stage !== 'cover' ? (
-        <header className="relative z-10 flex flex-none flex-col items-center gap-1.5 border-b border-[var(--wv-line)] bg-[var(--wv-bg)] px-4 pb-2.5 pt-[calc(env(safe-area-inset-top,0px)+14px)]">
+        <header className="relative z-10 flex flex-none flex-col items-center gap-1.5 border-b border-[var(--wv-dim)] px-4 pb-2.5 pt-[calc(env(safe-area-inset-top,0px)+14px)]">
           <div className="flex min-w-0 items-baseline gap-2">
             <span className="truncate text-sm font-semibold text-[var(--wv-fg)]">{payload.friendNickname || payload.friendName || 'a friend'}</span>
             <span className="text-[9px] font-medium uppercase tracking-[0.2em] text-[var(--wv-muted)]">{year} wrapped</span>
           </div>
           <div className="flex items-center gap-1">
             {[1, 2, 3, 4].map((n) => (
-              <span key={n} className={'h-1 w-4 rounded-full ' + (act >= n ? 'bg-[var(--wv-accent)]' : 'bg-[var(--wv-line)]')} />
+              <span key={n} className={'h-1 w-4 rounded-full ' + (act >= n ? 'bg-[var(--wv-accent)]' : 'bg-[var(--wv-dim)]')} />
             ))}
           </div>
         </header>

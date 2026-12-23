@@ -71,8 +71,22 @@ export default function ViewerPage() {
   if (phase === 'loading') {
     return (
       <PhoneShell>
-        <div className="flex h-full items-center justify-center bg-[#0b1020]">
-          <p className="text-xs font-medium uppercase tracking-[0.3em] text-[#9db0d6]">loading…</p>
+        {/* the split, pre-theme — a mini floating pill like every act */}
+        <div
+          className="wv-page-bg flex h-full items-center justify-center"
+          style={
+            {
+              '--wv-bg-top': '#1f3989',
+              '--wv-bg-bottom': '#d7e4f4',
+              '--wv-bg-bottom-2': '#dae9fd',
+              '--wv-card': '#121a2c',
+              '--wv-fg': '#f2f6ff',
+            } as React.CSSProperties
+          }
+        >
+          <div className="wv-float-card rounded-full px-5 py-2.5">
+            <p className="text-xs font-medium uppercase tracking-[0.3em] text-[#a4afc9]">loading…</p>
+          </div>
         </div>
       </PhoneShell>
     )

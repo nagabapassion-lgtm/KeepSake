@@ -9,6 +9,10 @@ import { themeVars } from '../../lib/themes'
  * color itself. Callers must NOT rely on whatever sits behind this scope
  * (phone shells use black screens, previews use white ones) — every theme,
  * light or dark, is fully visible exactly as previewed, everywhere.
+ *
+ * The background is the reference's split: the deep saturated tone on the
+ * upper half, a hard edge at 50%, then the light tint filling the lower half
+ * (with its gentle drift) — dark cards float centered over the seam.
  */
 export default function ThemeScope({
   theme,
@@ -20,7 +24,7 @@ export default function ThemeScope({
   children: ReactNode
 }) {
   return (
-    <div className={'bg-[var(--wv-bg)] text-[var(--wv-fg)] ' + (className ?? '')} style={themeVars(theme)}>
+    <div className={'wv-page-bg text-[var(--wv-fg)] ' + (className ?? '')} style={themeVars(theme)}>
       {children}
     </div>
   )
