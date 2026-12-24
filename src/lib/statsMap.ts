@@ -10,6 +10,11 @@ export function mapParsedStats(
   const meCount = parsed.messagesBySender[meName]?.count ?? 0
   const friendCount = parsed.messagesBySender[friendName]?.count ?? 0
   const both = meCount + friendCount || 1
+  // days with at least one message in the chosen year ("days we talked")
+  const yearPrefix = typeof year === 'number' ? String(year) : ''
+  const activeDays = Object.keys(parsed.dailyCounts).filter(
+    (d) => (yearPrefix ? d.startsWith(yearPrefix) : true) && parsed.dailyCounts[d] > 0,
+  ).length
   let peakHour = 0
   let peakVal = -1
   parsed.hourlyCounts.forEach((c, h) => {
@@ -21,6 +26,7 @@ export function mapParsedStats(
   return {
     year,
     totalMessages: parsed.totalMessages,
+    activeDays,
     meCount,
     friendCount,
     mePercent: Math.round((meCount / both) * 1000) / 10,
@@ -47,7 +53,16 @@ export function mapParsedStats(
   }
 }
 
-/** Blank payload used when creating a new wrapped in the studio. */
+/** Days the pair actually talked (falls back to dailyCounts for payloads saved before activeDays existed). */
+export function activeDaysOf(stats: WrappedStats): number {
+  if (typeof stats.activeDays === 'number' && stats.activeDays > 0) return stats.activeDays
+  const y = stats.year
+  return Object.keys(stats.dailyCounts ?? {}).filter(
+    (d) => (y === 'all' ? true : d.startsWith(String(y))) && (stats.dailyCounts?.[d] ?? 0) > 0,
+  ).length
+}
+
+/** Blank payload used when creating a new keepsake in the studio. */
 export function createEmptyPayload(): WrappedPayload {
   return {
     version: 1,

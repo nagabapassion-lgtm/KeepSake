@@ -5,6 +5,7 @@ import { HeatGrid } from '../viewer/CommitHeatmap'
 import ThemeScope from '../shared/ThemeScope'
 import { compressImage } from '../../lib/imageCompress'
 import { restoreAutoHighlights } from '../../lib/autoSeed'
+import { getChatSource } from '../../lib/chatSession'
 import { useToast } from '../shared/Toast'
 import { fmtDate, fmtNumber } from '../../lib/utils'
 import type { Repository } from '../../lib/repository'
@@ -36,28 +37,25 @@ export default function HeatmapAnnotatorTab({ recordId, payload, update, repo }:
   const autoPicks = payload.annotations.filter((a) => a.auto)
   const selectedAnnotation = selected ? annotationMap[selected] : undefined
   const selectedCount = selected ? stats.dailyCounts[selected] ?? 0 : 0
-  const [restoring, setRestoring] = useState(false)
 
-  async function restoreAuto() {
-    setRestoring(true)
-    try {
-      const merged = await restoreAutoHighlights(repo, recordId, payload)
-      if (!merged) {
-        toast('No stored chat source to re-seed from — re-import the chat first', 'err')
-        return
-      }
-      const added = merged.length - payload.annotations.length
-      if (added <= 0) {
-        toast('Every active day already has a message')
-        return
-      }
-      update({ annotations: merged })
-      toast(`${added} auto-picked day messages restored`)
-    } catch (e) {
-      toast(e instanceof Error ? e.message : 'Restore failed', 'err')
-    } finally {
-      setRestoring(false)
+  function restoreAuto() {
+    const source = getChatSource(recordId)
+    if (!source) {
+      toast('No chat source in this browser tab — re-import the chat first', 'err')
+      return
     }
+    const merged = restoreAutoHighlights(source, payload)
+    if (!merged) {
+      toast('Could not restore auto-picked messages from this chat', 'err')
+      return
+    }
+    const added = merged.length - payload.annotations.length
+    if (added <= 0) {
+      toast('Every active day already has a message')
+      return
+    }
+    update({ annotations: merged })
+    toast(`${added} auto-picked day messages restored`)
   }
 
   function clearAutoPicks() {
@@ -112,12 +110,11 @@ export default function HeatmapAnnotatorTab({ recordId, payload, update, repo }:
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
           <p className="min-w-0 flex-1 text-[12px] leading-snug text-slate-600">
             <Quote className="-mt-0.5 mr-1 inline h-3.5 w-3.5" />
-            No automatic day messages right now — the parser can re-pick one nice message per active day from your vaulted chat.
+            No automatic day messages right now — the parser can re-pick one nice message per active day from your imported chat.
           </p>
           <button
             onClick={restoreAuto}
-            disabled={restoring}
-            className="flex h-8 flex-none items-center gap-1.5 rounded-full border border-blue-300 bg-white px-3 text-[11px] font-medium text-blue-700 disabled:opacity-50"
+            className="flex h-8 flex-none items-center gap-1.5 rounded-full border border-blue-300 bg-white px-3 text-[11px] font-medium text-blue-700"
           >
             <RotateCcw className="h-3 w-3" /> restore auto messages
           </button>

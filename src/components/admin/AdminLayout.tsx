@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link, Outlet } from 'react-router-dom'
-import { Gift, LogOut } from 'lucide-react'
+import { Activity, Gift, LogOut } from 'lucide-react'
 import { useRepo } from '../../lib/repository'
 import { useToast } from '../shared/Toast'
 
@@ -22,6 +22,14 @@ export default function AdminLayout({ children }: { children?: ReactNode }) {
             </span>
           </Link>
           <div className="flex items-center gap-2 sm:gap-3">
+            <Link
+              to="/admin/usage"
+              title="Site usage analytics (site owner only)"
+              className="wv-btn-ghost flex h-8 flex-none items-center gap-1.5 rounded-full px-3 text-xs font-medium"
+            >
+              <Activity className="h-3.5 w-3.5" />
+              usage
+            </Link>
             {email ? <span className="hidden max-w-[180px] truncate font-mono text-[11px] text-slate-400 md:block">{email}</span> : null}
             <button
               onClick={async () => {

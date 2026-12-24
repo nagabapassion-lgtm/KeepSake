@@ -1,6 +1,7 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { ExternalLink, Music, Play, RotateCcw } from 'lucide-react'
-import type { WrappedPayload } from '../../types/wrapped'
+import type { ThemeId, WrappedPayload } from '../../types/wrapped'
+import { THEME_LIST } from '../../lib/themes'
 import { fmtNumber } from '../../lib/utils'
 import ThemeScope from '../shared/ThemeScope'
 import KeepsakeCard from './KeepsakeCard'
@@ -15,11 +16,29 @@ export default function LetterView({
   /** the friend's reply card — rendered immediately below the letter card */
   replySlot?: ReactNode
 }) {
+  const [theme, setTheme] = useState<ThemeId>(payload.theme)
   const year = typeof payload.stats?.year === 'number' ? payload.stats.year : 2026
   const paragraphs = payload.letter.split(/\n{2,}/).filter((p) => p.trim().length > 0)
 
   return (
-    <ThemeScope theme={payload.theme} className="min-h-full">
+    <ThemeScope theme={theme} className="min-h-full">
+      {/* theme switcher — sits in the deep upper zone, above the letter card */}
+      <div className="flex items-center justify-center gap-3 pt-5">
+        {THEME_LIST.map((t) => (
+          <button
+            key={t.id}
+            title={t.label}
+            aria-label={`Preview in ${t.label}`}
+            onClick={() => setTheme(t.id)}
+            className={
+              'h-7 w-7 rounded-full border-2 transition-transform ' +
+              (theme === t.id ? 'scale-110 border-[var(--wv-accent)]' : 'border-transparent opacity-70 hover:opacity-100')
+            }
+            style={{ background: `linear-gradient(135deg, ${t.bgTop} 55%, ${t.accent} 55%)` }}
+          />
+        ))}
+      </div>
+
       {/* the letter lives on one floating card over the split, like every act */}
       <div className="px-5 pt-3">
         <div className="wv-float-card mx-auto w-full max-w-[330px] rounded-[28px] px-6 py-7">
@@ -83,13 +102,13 @@ export default function LetterView({
 
       {/* the keepsake keeps its own frame, floating below the letter card */}
       <div className="px-5">
-        {payload.keepsakeEnabled && payload.stats ? <KeepsakeCard payload={payload} theme={payload.theme} /> : null}
+        {payload.keepsakeEnabled && payload.stats ? <KeepsakeCard payload={payload} theme={theme} /> : null}
       </div>
 
       {/* page chrome — deep in the light lower zone, so it uses the zone ink */}
       <footer className="flex flex-none flex-col items-center gap-3 px-5 pb-8 pt-6 text-center">
         <p className="text-[10px] font-medium uppercase tracking-[0.3em] text-[var(--wv-ink-soft)]">
-          KeepSake · {year}
+          keepsake · {year}
           {payload.stats ? ` · ${fmtNumber(payload.stats.totalMessages)} messages` : ''}
         </p>
         <button

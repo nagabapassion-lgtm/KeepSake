@@ -1,6 +1,6 @@
 # KeepSake
 
-Turn an exported WhatsApp chat into a private, interactive New Year gift — a **friendship wrapped**, a **2026 commit heatmap**, a **"who said it?"** game, and your New Year letter. Managed from a private studio, opened by one unguessable link.
+Turn an exported WhatsApp chat into a private, interactive New Year gift — a **friendship keepsake**, a **2026 commit heatmap**, a **"who said it?"** game, and your New Year letter. Managed from a private studio, opened by one unguessable link.
 
 ```
 Chat .txt  ──parsed 100% in your browser──▶  sanitized stats, quotes, letter, photos
@@ -51,10 +51,10 @@ Any static host works — upload `dist/` with the same rewrite rule.
 
 ## Privacy model
 
-- Raw `.txt` exports are parsed in browser memory, then stored in your **private vault** (`chat_uploads` table, owner-only via row level security) so you can re-import them later. They are never exposed on any public link or RPC.
+- Raw `.txt` exports are parsed **in your browser and never leave it** — nothing is stored server-side (no table, no bucket, no RPC ever sees the chat text; the raw text lives only in the studio tab's session while it is open). Only the curated result (stats, annotations, quiz, letter, photos) is saved, owner-only via row level security.
 - Only the sanitized JSON payload (stats, curated quotes, letter, theme, compressed photo URLs) is sent to your friend's browser.
 - Photos are canvas-compressed to ≤1200px / ~0.82 quality before leaving the browser.
-- The friend's keepsake photo never leaves their browser; PNG export uses `html-to-image` locally.
+- The friend's keepsake photo never leaves their browser; PNG export renders on a canvas locally.
 
 ## Project map
 
@@ -77,12 +77,12 @@ AGENTS.md              # change log — every agent appends here after changes
 ## Tests
 
 ```bash
-npm run test:parser   # 29 parser assertions: formats, media, system lines, median, emojis…
+npm run test:parser   # 34 parser assertions: formats, media, system lines, median, emojis…
 ```
 
 ## The four acts (viewer)
 
-1. **Friendship wrapped** — 5 centered story cards you swipe (or tap the arrows): totals, split ratio, who texts first, reply medians, peak hours, streaks, emojis.
+1. **Friendship keepsake** — 5 centered story cards you swipe (or tap the arrows): totals, split ratio, who texts first, reply medians, peak hours, streaks, emojis.
 2. **Year in commits** — 7×53 GitHub-style 2026 heatmap shaded by real daily volume; annotated days hold memories; Dec 31 is the New Year finale tile.
 3. **Who said it?** — 5–7 curated quotes with dates, reveal notes and a score.
-4. **Letter & keepsake** — your New Year letter, photos, song, and the "add your photo & save PNG" card.
+4. **Letter & keepsake** — your New Year letter, photos, song, theme switcher, and the "add your photo & save PNG" card.

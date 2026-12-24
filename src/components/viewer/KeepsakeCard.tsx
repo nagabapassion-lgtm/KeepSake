@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Download, ImageIcon, Sparkles, X } from 'lucide-react'
+import { Download, ImageIcon, X } from 'lucide-react'
 import type { ThemeId, WrappedPayload } from '../../types/wrapped'
 import { THEMES } from '../../lib/themes'
 import { fmtHour, fmtNumber } from '../../lib/utils'
@@ -103,7 +103,7 @@ export default function KeepsakeCard({ payload, theme }: { payload: WrappedPaylo
             ['texts exchanged', fmtNumber(stats.totalMessages)],
             ['longest streak', `${stats.longestStreakDays} days`],
             ['peak hour', fmtHour(stats.peakHour)],
-            ['made for', `${payload.meNickname} & ${payload.friendNickname}`],
+            ['made', `${payload.meNickname} & ${payload.friendNickname}`],
           ].map(([k, v]) => (
             <div key={k}>
               <div className="flex justify-between py-1.5">
@@ -113,10 +113,8 @@ export default function KeepsakeCard({ payload, theme }: { payload: WrappedPaylo
               <div className="wv-receipt-rule" />
             </div>
           ))}
-          <p className="mt-3 flex items-center justify-center gap-2 text-[12px] font-medium uppercase tracking-[0.3em]" style={{ color: THEMES[theme].accent }}>
-            <Sparkles className="h-3.5 w-3.5" strokeWidth={1.8} />
-            <span>HAPPY NEW YEAR!</span>
-            <Sparkles className="h-3.5 w-3.5" strokeWidth={1.8} />
+          <p className="mt-3 text-center text-[12px] font-medium lowercase tracking-[0.3em]" style={{ color: THEMES[theme].accent }}>
+            happy new year
           </p>
         </div>
       </div>
@@ -126,7 +124,7 @@ export default function KeepsakeCard({ payload, theme }: { payload: WrappedPaylo
       <div className="mt-4 flex flex-col gap-3">
         {youPhoto && ownerPhoto ? null : friendPhoto ? (
           <div className="flex items-center justify-between rounded-xl border border-[var(--wv-ink-dim)] px-4 py-2.5">
-            
+            <span className="text-[10px] font-medium text-[var(--wv-ink-soft)]">your photo stays in this browser</span>
             <button onClick={() => setFriendPhoto(null)} className="flex items-center gap-1 text-[10px] font-medium text-[var(--wv-ink)]">
               <X className="h-3 w-3" /> remove
             </button>

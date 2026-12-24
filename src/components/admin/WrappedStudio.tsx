@@ -5,6 +5,7 @@ import { useRepo } from '../../lib/repository'
 import { useToast } from '../shared/Toast'
 import { createEmptyPayload, mapParsedStats, seedDayAnnotations } from '../../lib/statsMap'
 import { restoreAutoHighlights } from '../../lib/autoSeed'
+import { getChatSource } from '../../lib/chatSession'
 import { generateSlug } from '../../lib/utils'
 import type { ParsedChatResult, WrappedPayload, WrappedRecord } from '../../types/wrapped'
 import ChatImportTab, { type AppliedParse } from './ChatImportTab'
@@ -19,7 +20,7 @@ type TabId = 'import' | 'stats' | 'grid' | 'quiz' | 'photos' | 'publish'
 
 const TABS: Array<{ id: TabId; label: string; icon: typeof FileUp }> = [
   { id: 'import', label: 'Chat import', icon: FileUp },
-  { id: 'stats', label: 'Wrapped stats', icon: BarChart3 },
+  { id: 'stats', label: 'Keepsake stats', icon: BarChart3 },
   { id: 'grid', label: 'Commit grid', icon: CalendarHeart },
   { id: 'quiz', label: 'Who said it?', icon: ListChecks },
   { id: 'photos', label: 'Photos', icon: ImageIcon },
@@ -77,7 +78,7 @@ export default function WrappedStudio() {
         if (cancelled) return
         const found = list.find((r) => r.id === id)
         if (!found) {
-          toast('Wrapped not found', 'err')
+          toast('Keepsake not found', 'err')
           navigate('/admin')
           return
         }
@@ -85,19 +86,23 @@ export default function WrappedStudio() {
         setSlugTouched(true)
         // self-heal: wrappeds saved before the auto-highlight feature (or with
         // auto picks cleared) get their automatic grid messages back — once per
-        // record, never blocking the load, save still stays in the owner's hands
+        // record, never blocking the load, save still stays in the owner's hands.
+        // The raw chat text is re-parsed from THIS browser tab only (nothing is
+        // stored in the database), so this works while the import is in the tab.
         if (found.payload.stats && !found.payload.annotations.some((a) => a.auto) && healedRef.current !== found.id) {
           healedRef.current = found.id
-          restoreAutoHighlights(repo, found.id, found.payload)
-            .then((merged) => {
-              if (!merged || cancelled) return
+          const source = getChatSource(found.id)
+          if (source) {
+            const merged = restoreAutoHighlights(source, found.payload)
+            if (merged && !cancelled) {
               const added = merged.length - found.payload.annotations.length
-              if (added <= 0) return
-              setRecord((rec) => (rec.id === found.id ? { ...rec, payload: { ...rec.payload, annotations: merged } } : rec))
-              setDirty(true)
-              toast(`${added} auto-picked day messages restored — press Save to keep them`)
-            })
-            .catch(() => undefined)
+              if (added > 0) {
+                setRecord((rec) => (rec.id === found.id ? { ...rec, payload: { ...rec.payload, annotations: merged } } : rec))
+                setDirty(true)
+                toast(`${added} auto-picked day messages restored — press Save to keep them`)
+              }
+            }
+          }
         }
       } catch (e) {
         if (!cancelled) {
@@ -234,7 +239,7 @@ export default function WrappedStudio() {
           </Link>
           <div className="min-w-0">
             <h1 className="truncate text-lg font-semibold tracking-tight text-slate-900">
-              {record.payload.friendName || 'New wrapped'}
+              {record.payload.friendName || 'New keepsake'}
             </h1>
             <p className="font-mono text-[10px] text-slate-400">
               {dirty ? 'unsaved changes' : 'saved'} · {record.status}

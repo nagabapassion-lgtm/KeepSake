@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import type { FriendReply, PublicMeta, ThemeId, WrappedPayload, WrappedRecord } from '../types/wrapped'
+import type { FriendReply, PublicMeta, ThemeId, UsageStats, WrappedPayload, WrappedRecord } from '../types/wrapped'
 import { isSupabaseConfigured, requireSupabase } from './supabase'
 import { THEME_LIST } from './themes'
 import { randomToken } from './utils'
@@ -10,13 +10,6 @@ export interface UnlockResult {
   wrongPasscode?: boolean
   payload?: WrappedPayload | null
   wrappedId?: string
-}
-
-export interface ChatUploadInfo {
-  wrappedId: string
-  filename: string
-  messages: number
-  savedAt: string
 }
 
 export interface Repository {
@@ -36,12 +29,8 @@ export interface Repository {
   list(): Promise<WrappedRecord[]>
   save(record: WrappedRecord): Promise<void>
   remove(id: string): Promise<void>
-  // raw chat source vault (owner-only)
-  saveChatUpload(wrappedId: string, filename: string, content: string, messages: number): Promise<ChatUploadInfo>
-  getChatUpload(wrappedId: string): Promise<ChatUploadInfo | null>
-  /** full raw text of the stored source (owner-only) — used to restore auto highlights */
-  getChatSource(wrappedId: string): Promise<string | null>
-  deleteChatUpload(wrappedId: string): Promise<void>
+  // site usage analytics (owner dashboard)
+  getUsageStats(): Promise<UsageStats>
   // public viewer
   getMeta(slug: string): Promise<PublicMeta>
   unlock(slug: string, passcode: string | null): Promise<UnlockResult>
@@ -180,59 +169,70 @@ export class SupabaseRepository implements Repository {
   }
 
   async remove(id: string): Promise<void> {
-    await this.deleteChatUpload(id).catch(() => undefined)
     const { error } = await requireSupabase().from('wrappeds').delete().eq('id', id)
     if (error) throw error
   }
 
-  // raw chat source vault — private table, owner-only via RLS
-  async saveChatUpload(wrappedId: string, filename: string, content: string, messages: number): Promise<ChatUploadInfo> {
-    const client = requireSupabase()
-    const { data: user, error: userError } = await client.auth.getUser()
-    if (userError) throw userError
-    if (!user.user) throw new Error('Not signed in')
-    const { data, error } = await client
-      .from('chat_uploads')
-      .upsert(
-        {
-          wrapped_id: wrappedId,
-          owner_id: user.user.id,
-          filename,
-          content,
-          messages,
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: 'wrapped_id' },
-      )
-      .select('filename, messages, updated_at')
-      .single()
+  async getUsageStats(): Promise<UsageStats> {
+    const { data, error } = await requireSupabase().rpc('get_usage_stats')
     if (error) throw error
-    return { wrappedId, filename: data.filename, messages: data.messages, savedAt: data.updated_at }
-  }
+    const raw = (data ?? {}) as {
+      allowed?: boolean
+      owners?: number
+      wrappeds?: number
+      published?: number
+      unlocks?: number
+      replies?: number
+      unlocks_7d?: number
+      unlocks7d?: number
+      rows?: Array<{
+        slug?: string
+        friend_name?: string
+        friendName?: string
+        owner_email?: string | null
+        ownerEmail?: string | null
+        status?: 'draft' | 'published'
+        unlocks?: number
+        replies?: number
+        created_at?: string | null
+        createdAt?: string | null
+        last_opened?: string | null
+        lastOpenedAt?: string | null
+      }>
+    }
 
-  async getChatUpload(wrappedId: string): Promise<ChatUploadInfo | null> {
-    const { data, error } = await requireSupabase()
-      .from('chat_uploads')
-      .select('wrapped_id, filename, messages, updated_at')
-      .eq('wrapped_id', wrappedId)
-      .maybeSingle()
-    if (error) throw error
-    return data ? { wrappedId: data.wrapped_id, filename: data.filename, messages: data.messages, savedAt: data.updated_at } : null
-  }
+    if (!raw.allowed) {
+      return {
+        allowed: false,
+        owners: 0,
+        wrappeds: 0,
+        published: 0,
+        unlocks: 0,
+        replies: 0,
+        unlocks7d: 0,
+        rows: [],
+      }
+    }
 
-  async getChatSource(wrappedId: string): Promise<string | null> {
-    const { data, error } = await requireSupabase()
-      .from('chat_uploads')
-      .select('content')
-      .eq('wrapped_id', wrappedId)
-      .maybeSingle()
-    if (error) throw error
-    return data?.content ?? null
-  }
-
-  async deleteChatUpload(wrappedId: string): Promise<void> {
-    const { error } = await requireSupabase().from('chat_uploads').delete().eq('wrapped_id', wrappedId)
-    if (error) throw error
+    return {
+      allowed: true,
+      owners: raw.owners ?? 0,
+      wrappeds: raw.wrappeds ?? 0,
+      published: raw.published ?? 0,
+      unlocks: raw.unlocks ?? 0,
+      replies: raw.replies ?? 0,
+      unlocks7d: raw.unlocks7d ?? raw.unlocks_7d ?? 0,
+      rows: (raw.rows ?? []).map((r) => ({
+        slug: r.slug ?? '',
+        friendName: r.friendName ?? r.friend_name ?? '',
+        ownerEmail: r.ownerEmail ?? r.owner_email ?? null,
+        status: r.status ?? 'draft',
+        unlocks: r.unlocks ?? 0,
+        replies: r.replies ?? 0,
+        createdAt: r.createdAt ?? r.created_at ?? null,
+        lastOpenedAt: r.lastOpenedAt ?? r.last_opened ?? null,
+      })),
+    }
   }
 
   async getMeta(slug: string): Promise<PublicMeta> {

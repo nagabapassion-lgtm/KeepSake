@@ -58,8 +58,21 @@ try {
   check('wrong password -> 400', bad.status === 400)
   check('wrong password message', bad.body?.msg === 'Invalid login credentials')
 
-  const seeded = await hit('/auth/v1/token?grant_type=password', { body: { email: 'owner@vault.test', password: 'spring2026' } })
-  check('seeded owner signs in', seeded.status === 200 && typeof seeded.body?.access_token === 'string')
+  const seeded = await hit('/auth/v1/token?grant_type=password', { body: { email: 'nagabapassion@gmail.com', password: 'spring2026' } })
+  check('seeded site admin signs in', seeded.status === 200 && typeof seeded.body?.access_token === 'string')
+
+  // --- usage dashboard gating (mirrors the site_admins seed in schema.sql) -----
+  const denied = await hit('/rest/v1/rpc/get_usage_stats', {
+    body: {},
+    headers: { Authorization: `Bearer ${su.body.access_token}` }, // fresh signup = not a site admin
+  })
+  check('usage stats denied for a non-admin', denied.status === 200 && denied.body?.allowed === false)
+
+  const adminStats = await hit('/rest/v1/rpc/get_usage_stats', {
+    body: {},
+    headers: { Authorization: `Bearer ${seeded.body.access_token}` },
+  })
+  check('usage stats allowed for the site admin', adminStats.status === 200 && adminStats.body?.allowed === true)
 
   // --- /auth/v1/user with the bearer token ------------------------------------
   const who = await hit('/auth/v1/user', { headers: { Authorization: `Bearer ${su.body.access_token}` } })

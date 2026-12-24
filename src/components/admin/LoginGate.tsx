@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Eye, EyeOff, LogIn, UserPlus } from 'lucide-react'
+import { Eye, EyeOff, Gift, LogIn, MailCheck, UserPlus } from 'lucide-react'
 import { useRepo } from '../../lib/repository'
 
 /**
@@ -120,10 +120,10 @@ export default function LoginGate() {
         style={{ background: 'radial-gradient(circle at 50% 20%, #1b2a4a 0%, #0c1220 75%)' }}
       >
         <div className="wv-glass w-full max-w-sm rounded-3xl p-8 text-center">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-white shadow-[0_12px_28px_-14px_rgba(15,23,42,0.55)]">
-            <img src="/favicon.svg" alt="KeepSake" className="h-11 w-11 rounded-xl" />
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[linear-gradient(135deg,#2563eb,#1d4ed8)] shadow-[0_10px_22px_-10px_rgba(29,78,216,0.8)]">
+            <MailCheck className="h-5 w-5 text-white" strokeWidth={1.5} />
           </div>
-          <h1 className="mt-5 text-xl font-semibold tracking-tight text-slate-900">Check your inbox</h1>
+          <h1 className="mt-4 text-lg font-semibold tracking-tight text-slate-900">check your inbox</h1>
           <p className="mt-2 text-sm leading-relaxed text-slate-500">
             We sent a confirmation link to <span className="font-medium text-slate-700">{email}</span>. Confirm it, then
             sign in here.
@@ -151,64 +151,28 @@ export default function LoginGate() {
       className="flex min-h-[100dvh] items-center justify-center px-6"
       style={{ background: 'radial-gradient(circle at 50% 20%, #1b2a4a 0%, #0c1220 75%)' }}
     >
-      <div className="wv-glass w-full max-w-sm rounded-3xl p-7 sm:p-8">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-white shadow-[0_12px_28px_-14px_rgba(15,23,42,0.55)]">
-          <img src="/favicon.svg" alt="KeepSake" className="h-11 w-11 rounded-xl" />
+      <div className="wv-glass w-full max-w-sm rounded-3xl p-8">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[linear-gradient(135deg,#2563eb,#1d4ed8)] shadow-[0_10px_22px_-10px_rgba(29,78,216,0.8)]">
+          <Gift className="h-5 w-5 text-white" strokeWidth={1.5} />
         </div>
-        <h1 className="mt-5 text-center text-2xl font-semibold tracking-tight text-slate-900">KeepSake</h1>
-        <p className="mt-1.5 text-center text-sm text-slate-500">
-          {signup ? 'Create your private studio' : 'Welcome back to your studio'}
+        <h1 className="mt-4 text-center text-xl font-semibold tracking-tight text-slate-900">KeepSake</h1>
+        <p className="mt-1 text-center text-[10px] font-medium uppercase tracking-[0.25em] text-slate-400">
+          {signup ? 'start your own studio' : 'the studio'}
         </p>
 
-        <div className="mt-6 grid grid-cols-2 rounded-xl bg-slate-100 p-1" aria-label="Account options">
-          <button
-            type="button"
-            onClick={() => {
-              setMode('signin')
-              setError('')
-              setResetSent(false)
-            }}
-            className={`h-9 rounded-lg text-xs font-semibold transition ${
-              !signup ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'
-            }`}
-          >
-            Sign in
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMode('signup')
-              setError('')
-              setResetSent(false)
-            }}
-            className={`h-9 rounded-lg text-xs font-semibold transition ${
-              signup ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'
-            }`}
-          >
-            Create account
-          </button>
-        </div>
-
-        <form onSubmit={submit} className="mt-6 space-y-4">
-          <label className="block">
-            <span className="mb-1.5 block text-xs font-medium text-slate-600">Email address</span>
-            <input
-              type="email"
-              placeholder="you@example.com"
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="wv-input h-11 w-full px-4 text-sm"
-            />
-          </label>
-          <label className="block">
-            <span className="mb-1.5 block text-xs font-medium text-slate-600">
-              {signup ? 'Password (8+ characters)' : 'Password'}
-            </span>
+        <form onSubmit={submit} className="mt-8 space-y-3">
+          <input
+            type="email"
+            placeholder="email"
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className="wv-input h-11 w-full px-4 text-sm"
+          />
           <div className="relative">
             <input
               type={showPassword ? 'text' : 'password'}
-              placeholder={signup ? 'Choose a password' : 'Enter your password'}
+              placeholder={signup ? 'password (8+ characters)' : 'password'}
               autoComplete={signup ? 'new-password' : 'current-password'}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -223,32 +187,25 @@ export default function LoginGate() {
               {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
           </div>
-          </label>
           {signup ? (
-            <label className="block">
-              <span className="mb-1.5 block text-xs font-medium text-slate-600">Repeat password</span>
-              <input
-                type={showPassword ? 'text' : 'password'}
-                placeholder="Repeat your password"
-                autoComplete="new-password"
-                value={confirm}
-                onChange={(e) => setConfirm(e.target.value)}
-                className="wv-input h-11 w-full px-4 text-sm"
-              />
-            </label>
+            <input
+              type={showPassword ? 'text' : 'password'}
+              placeholder="repeat the password"
+              autoComplete="new-password"
+              value={confirm}
+              onChange={(e) => setConfirm(e.target.value)}
+              className="wv-input h-11 w-full px-4 text-sm"
+            />
           ) : null}
           {signup && SIGNUP_CODE ? (
-            <label className="block">
-              <span className="mb-1.5 block text-xs font-medium text-slate-600">Invite code</span>
-              <input
-                type="text"
-                placeholder="Enter your invite code"
-                autoComplete="off"
-                value={code}
-                onChange={(e) => setCode(e.target.value)}
-                className="wv-input h-11 w-full px-4 text-sm"
-              />
-            </label>
+            <input
+              type="text"
+              placeholder="invite code"
+              autoComplete="off"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              className="wv-input h-11 w-full px-4 text-sm"
+            />
           ) : null}
           {error ? <p className="text-center text-xs text-red-600">{error}</p> : null}
           {resetSent ? (
@@ -263,7 +220,34 @@ export default function LoginGate() {
             {busy ? (signup ? 'creating account…' : 'signing in…') : signup ? 'Create account' : 'Sign in'}
           </button>
 
-          {!signup ? (
+          {signup ? (
+            <button
+              type="button"
+              onClick={() => {
+                setMode('signin')
+                setError('')
+                setConfirm('')
+                setCode('')
+              }}
+              className="block w-full text-center text-[10px] font-medium uppercase tracking-widest text-slate-400 hover:text-slate-600"
+            >
+              already have an account? sign in
+            </button>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('signup')
+                  setError('')
+                  setResetSent(false)
+                  setConfirm('')
+                  setCode('')
+                }}
+                className="block w-full text-center text-[10px] font-medium uppercase tracking-widest text-slate-400 hover:text-slate-600"
+              >
+                new here? create an account
+              </button>
               <button
                 type="button"
                 onClick={requestReset}
@@ -272,7 +256,8 @@ export default function LoginGate() {
               >
                 forgot password?
               </button>
-          ) : null}
+            </>
+          )}
         </form>
       </div>
     </div>

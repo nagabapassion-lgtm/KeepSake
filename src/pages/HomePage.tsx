@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ArrowRight, Gift } from 'lucide-react'
+import { ArrowRight, Gift, ShieldCheck } from 'lucide-react'
 import { THEME_LIST } from '../lib/themes'
 
 export default function HomePage() {
@@ -13,7 +13,8 @@ export default function HomePage() {
           <Gift className="h-6 w-6 text-[#8ecaff]" strokeWidth={1.5} />
         </div>
 
-        <h1 className="mt-6 text-[38px] font-semibold leading-[1.05] tracking-tight text-[#eef4ff]">
+        <p className="mt-6 text-[11px] font-semibold uppercase tracking-[0.32em] text-[#8ecaff]">KeepSake</p>
+        <h1 className="mt-3 text-[38px] font-semibold leading-[1.05] tracking-tight text-[#eef4ff]">
           A year of messages,
           <br />
           wrapped like a gift.
@@ -42,7 +43,10 @@ export default function HomePage() {
           ))}
         </div>
 
-        
+        <p className="mt-6 flex items-center justify-center gap-2 text-[10px] font-medium uppercase tracking-[0.2em] text-[#9db0d6]">
+          <ShieldCheck className="h-3.5 w-3.5" />
+          chats parsed locally in your browser
+        </p>
       </div>
     </div>
   )

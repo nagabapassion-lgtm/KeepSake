@@ -77,10 +77,10 @@ export default async function middleware(request: Request): Promise<Response> {
     const canonicalTag = `<meta property="og:url" content="${canonical}" />\n<link rel="canonical" href="${canonical}" />`
     html = html.replace('</title>', `</title>\n    ${canonicalTag}`)
 
-    // personalized title: "A wrapped, for <friend>" (falls back to the static one)
+    // personalized title: "A keepsake, for <friend>" (falls back to the static one)
     const friendName = await fetchFriendName(origin, slug)
     if (friendName) {
-      const title = `A wrapped, for ${friendName}`
+      const title = `A keepsake, for ${friendName}`
       html = html
         .replace(/<meta property="og:title" content="[^"]*" \/>/, `<meta property="og:title" content="${title}" />`)
         .replace(/<meta name="twitter:title" content="[^"]*" \/>/, `<meta name="twitter:title" content="${title}" />`)

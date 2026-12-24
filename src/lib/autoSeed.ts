@@ -1,32 +1,25 @@
-import type { Repository } from './repository'
 import { parseWhatsAppChat } from './chatParser'
 import { seedDayAnnotations } from './statsMap'
 import type { SpikeAnnotation, WrappedPayload } from '../types/wrapped'
 
 /**
  * Restore the parser's auto-picked day highlights onto the commit grid for a
- * wrapped that lost them (created before the feature, or auto picks cleared).
+ * keepsake that lost them (auto picks cleared, or created before the feature).
  *
- * Re-parses the raw chat source from the owner-only vault and merges the seeds
- * on top of the current annotations — manual annotations always win, auto picks
- * only fill empty days.
+ * Re-parses the raw chat source the owner still has in THIS browser session
+ * (see lib/chatSession.ts — nothing is stored in the database) and merges the
+ * seeds on top of the current annotations — manual annotations always win,
+ * auto picks only fill the empty days.
  *
  * Sender attribution is recovered from the saved stats: the raw sender whose
  * message count matches `meCount` is "me", the other side is the friend.
  *
  * Returns the merged annotation list, or null when there is nothing to do
- * (no stats, no stored source, or the source failed to parse).
+ * (no stats, no remembered source, or the source failed to parse).
  */
-export async function restoreAutoHighlights(
-  repo: Repository,
-  wrappedId: string,
-  payload: WrappedPayload,
-): Promise<SpikeAnnotation[] | null> {
+export function restoreAutoHighlights(source: string, payload: WrappedPayload): SpikeAnnotation[] | null {
   const stats = payload.stats
-  if (!stats) return null
-
-  const source = await repo.getChatSource(wrappedId)
-  if (!source) return null
+  if (!stats || !source) return null
 
   const parsed = parseWhatsAppChat(source, { dateFormat: 'auto', year: stats.year })
   if (parsed.totalMessages === 0) return null

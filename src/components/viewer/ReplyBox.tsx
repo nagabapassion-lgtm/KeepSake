@@ -34,7 +34,7 @@ export default function ReplyBox({ onSubmit, preview }: { onSubmit: (message: st
           <Heart className="h-5 w-5" />
         </span>
         <p className="mt-3 text-sm font-semibold text-[var(--wv-fg)]">Sent — happy New Year.</p>
-        <p className="mt-1 text-[10px] font-medium text-[var(--wv-muted)]">your words, delivered to the vault</p>
+        <p className="mt-1 text-[10px] font-medium text-[var(--wv-muted)]">your words, kept safe</p>
       </div>
     )
   }

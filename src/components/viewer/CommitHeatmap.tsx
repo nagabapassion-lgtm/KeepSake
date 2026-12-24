@@ -62,7 +62,7 @@ export function HeatGrid({ dailyCounts, annotations = {}, onDayClick, compact }:
   const total = Object.entries(dailyCounts)
     .filter(([d]) => d.startsWith(String(YEAR)))
     .reduce((a, [, c]) => a + c, 0)
-  const activeDays = Object.entries(dailyCounts).filter(([d]) => d.startsWith(String(YEAR)) && d <= '2026-12-26').length
+  const activeDays = Object.entries(dailyCounts).filter(([d, c]) => d.startsWith(String(YEAR)) && c > 0).length
 
   return (
     <div className="w-full">

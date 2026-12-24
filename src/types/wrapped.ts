@@ -115,6 +115,8 @@ export interface SongLink {
 export interface WrappedStats {
   year: number | 'all'
   totalMessages: number
+  /** days with at least one message in the chosen year (the "days we talked" card) */
+  activeDays?: number
   meCount: number
   friendCount: number
   mePercent: number // share of the two-person total
@@ -188,4 +190,30 @@ export interface FriendReply {
   wrappedId: string
   message: string
   createdAt: string
+}
+
+// --------------------------- usage analytics --------------------------------
+
+/** One keepsake's row in the site-owner usage dashboard. */
+export interface UsageRow {
+  slug: string
+  friendName: string
+  ownerEmail: string | null
+  status: 'draft' | 'published'
+  unlocks: number
+  replies: number
+  createdAt: string | null
+  lastOpenedAt: string | null
+}
+
+/** Aggregate site usage, returned by the owner-gated get_usage_stats RPC. */
+export interface UsageStats {
+  allowed: boolean
+  owners: number
+  wrappeds: number
+  published: number
+  unlocks: number
+  replies: number
+  unlocks7d: number
+  rows: UsageRow[]
 }
