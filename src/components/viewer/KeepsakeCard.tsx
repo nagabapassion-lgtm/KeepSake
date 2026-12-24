@@ -103,7 +103,7 @@ export default function KeepsakeCard({ payload, theme }: { payload: WrappedPaylo
             ['texts exchanged', fmtNumber(stats.totalMessages)],
             ['longest streak', `${stats.longestStreakDays} days`],
             ['peak hour', fmtHour(stats.peakHour)],
-            ['made', `${payload.meNickname} & ${payload.friendNickname}`],
+            ['made for', `${payload.meNickname} & ${payload.friendNickname}`],
           ].map(([k, v]) => (
             <div key={k}>
               <div className="flex justify-between py-1.5">
