@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  Download, Eye, Inbox, Link2, LoaderCircle, Pencil, Plus, Power, Trash2, Upload, X,
+  Download, Eye, Inbox, Link2, LoaderCircle, Pencil, Plus, Power, Trash2, X,
 } from 'lucide-react'
 import { useRepo } from '../../lib/repository'
 import { useToast } from '../shared/Toast'
@@ -21,7 +21,6 @@ export default function DashboardList() {
   const [repliesOf, setRepliesOf] = useState<WrappedRecord | null>(null)
   const [replyList, setReplyList] = useState<FriendReply[] | null>(null)
   const [replyError, setReplyError] = useState('')
-  const fileRef = useRef<HTMLInputElement>(null)
 
   const reload = useCallback(async () => {
     setLoading(true)
@@ -73,29 +72,6 @@ export default function DashboardList() {
       toast('Deleted')
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Delete failed', 'err')
-    }
-  }
-
-  async function importBackup(file: File) {
-    try {
-      const data = JSON.parse(await file.text()) as Partial<WrappedRecord>
-      if (!data.payload || !data.slug) throw new Error('Not a wrapped backup')
-      const rec: WrappedRecord = {
-        id: crypto.randomUUID(),
-        slug: data.slug,
-        friendName: data.friendName ?? data.payload.friendName ?? 'friend',
-        status: 'draft',
-        hasPasscode: false,
-        passcodeHash: null,
-        payload: data.payload,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      }
-      await repo.save(rec)
-      await reload()
-      toast('Backup imported — it is a draft now')
-    } catch (e) {
-      toast(e instanceof Error ? e.message : 'Import failed', 'err')
     }
   }
 
@@ -187,19 +163,6 @@ export default function DashboardList() {
           <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800">{replyLoadError}</p>
         ) : null}
         <div className="flex items-center gap-2">
-          <button
-            onClick={() => fileRef.current?.click()}
-            className="wv-btn-ghost flex h-9 items-center gap-2 rounded-full px-4 text-xs font-medium"
-          >
-            <Upload className="h-3.5 w-3.5" /> Import JSON backup
-          </button>
-          <input
-            ref={fileRef}
-            type="file"
-            accept="application/json,.json"
-            className="hidden"
-            onChange={(e) => e.target.files?.[0] && importBackup(e.target.files[0])}
-          />
           <Link
             to="/admin/new"
             className="wv-btn-primary flex h-9 items-center gap-2 rounded-full px-4 text-xs font-semibold no-underline"

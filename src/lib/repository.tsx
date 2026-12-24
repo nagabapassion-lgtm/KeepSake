@@ -22,6 +22,12 @@ export interface ChatUploadInfo {
 export interface Repository {
   // auth
   signIn(email: string, password: string): Promise<Session>
+  /**
+   * Create a new owner account. Returns the session when the project signs
+   * users in immediately, or null when the Supabase project requires email
+   * confirmation (the caller shows the "check your inbox" state).
+   */
+  signUp(email: string, password: string): Promise<Session | null>
   signOut(): Promise<void>
   getSession(): Promise<Session | null>
   resetPassword(email: string): Promise<void>
@@ -111,6 +117,15 @@ export class SupabaseRepository implements Repository {
     const { data, error } = await requireSupabase().auth.signInWithPassword({ email, password })
     if (error) throw error
     if (!data.session) throw new Error('Sign-in completed without a session')
+    return data.session
+  }
+  async signUp(email: string, password: string): Promise<Session | null> {
+    const { data, error } = await requireSupabase().auth.signUp({
+      email,
+      password,
+      options: { emailRedirectTo: `${window.location.origin}/admin` },
+    })
+    if (error) throw error
     return data.session
   }
   async signOut(): Promise<void> {
