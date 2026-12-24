@@ -1,8 +1,9 @@
 // ---------------------------------------------------------------------------
 // Mock Supabase — dev-only E2E harness.
 // Mirrors the REAL wire format of supabase/schema.sql (snake_case keys!) so
-// the friend journey (/w/:slug -> gate -> passcode -> payload) can be verified
-// without a live project. NOT part of the app; never used in production.
+// the friend journey (/w/:slug -> gate -> passcode -> payload) AND the studio
+// auth journey (sign up / sign in / session) can be verified without a live
+// project. NOT part of the app; never used in production.
 //
 //   node scripts/mock-supabase-server.mjs   (listens on :54321)
 //
@@ -13,10 +14,15 @@
 // Fixtures:
 //   /w/maya-test  — published, passcode "spring2026", PORCELAIN (light theme)
 //   /w/no-lock    — published, no passcode, AURORA
+//   studio auth   — sign up ANY new email (password 6+); an email containing
+//                   "+confirm" signs up WITHOUT a session to exercise the
+//                   "check your inbox" flow; seeded sign-in:
+//                   owner@vault.test / spring2026
 // ---------------------------------------------------------------------------
 import http from 'node:http'
+import { randomUUID } from 'node:crypto'
 
-const PORT = 54321
+const PORT = Number(process.env.MOCK_PORT) || 54321
 const PASSCODE = 'spring2026'
 
 // --- a small realistic payload ---------------------------------------------
@@ -106,23 +112,66 @@ const DB = {
   },
 }
 
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS',
+  // everything supabase-js actually sends: auth (apikey/Authorization),
+  // postgrest (Accept, accept-profile, content-profile, Prefer, x-retry-count),
+  // storage + realtime leftovers — reject nothing or the studio breaks
+  'Access-Control-Allow-Headers':
+    'Content-Type, Accept, apikey, Authorization, X-Client-Info, Prefer, accept-profile, content-profile, content-mode, x-supabase-api-version, schema, x-retry-count',
+}
+
 function json(res, status, body) {
-  res.writeHead(status, {
-    'Content-Type': 'application/json',
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, apikey, apikey, Authorization, X-Client-Info, Prefer, Accept, content-profile, content-mode, x-supabase-api-version, schema' ,
-  })
+  res.writeHead(status, { 'Content-Type': 'application/json', ...CORS })
   res.end(JSON.stringify(body))
+}
+
+// --- studio auth harness (in-memory GoTrue emulation) ------------------------
+// Sign up any new email; sign in with owner@vault.test / spring2026.
+const users = new Map() // email -> { id, email, password }
+const accessTokens = new Map() // access_token -> email
+const refreshTokens = new Map() // refresh_token -> email
+
+// seeded owner so the studio door works out of the box
+users.set('owner@vault.test', { id: randomUUID(), email: 'owner@vault.test', password: 'spring2026' })
+
+function userObject(user) {
+  return {
+    id: user.id,
+    aud: 'authenticated',
+    role: 'authenticated',
+    email: user.email,
+    email_confirmed_at: new Date().toISOString(),
+    phone: '',
+    confirmed_at: new Date().toISOString(),
+    last_sign_in_at: new Date().toISOString(),
+    app_metadata: { provider: 'email', providers: ['email'] },
+    user_metadata: {},
+    identities: [],
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  }
+}
+
+function sessionFor(user) {
+  const access = 'mock-access-' + randomUUID()
+  const refresh = 'mock-refresh-' + randomUUID()
+  accessTokens.set(access, user.email)
+  refreshTokens.set(refresh, user.email)
+  return {
+    access_token: access,
+    token_type: 'bearer',
+    expires_in: 3600,
+    expires_at: Math.floor(Date.now() / 1000) + 3600,
+    refresh_token: refresh,
+    user: userObject(user),
+  }
 }
 
 const server = http.createServer((req, res) => {
   if (req.method === 'OPTIONS') {
-    res.writeHead(204, {
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type, apikey, apikey, Authorization, X-Client-Info, Prefer, Accept, content-profile, content-mode, x-supabase-api-version, schema' ,
-    })
+    res.writeHead(204, CORS)
     return res.end()
   }
 
@@ -138,9 +187,70 @@ const server = http.createServer((req, res) => {
     return res.end(HERO_SVG)
   }
 
-  // auth: always "no session" for this harness
+  // auth: in-memory GoTrue emulation (multi-user harness)
   if (url.pathname.startsWith('/auth/v1/')) {
-    return json(res, 200, {})
+    let raw = ''
+    req.on('data', (c) => (raw += c))
+    req.on('end', () => {
+      const body = raw ? JSON.parse(raw) : {}
+      const bearer = (req.headers.authorization ?? '').replace(/^Bearer\s+/i, '')
+
+      // POST /auth/v1/signup — create a user. Emails containing "+confirm"
+      // return WITHOUT a session (email-confirmation mode); everything else
+      // signs straight in.
+      if (req.method === 'POST' && url.pathname === '/auth/v1/signup') {
+        const email = String(body.email ?? '').trim().toLowerCase()
+        const password = String(body.password ?? '')
+        if (!email || password.length < 6) {
+          return json(res, 400, { msg: 'Signup requires an email and a 6+ character password' })
+        }
+        if (users.has(email)) return json(res, 422, { msg: 'User already registered' })
+        const user = { id: randomUUID(), email, password }
+        users.set(email, user)
+        if (email.includes('+confirm')) return json(res, 200, { user: userObject(user) })
+        return json(res, 200, sessionFor(user))
+      }
+
+      // POST /auth/v1/token?grant_type=password | refresh_token
+      if (req.method === 'POST' && url.pathname === '/auth/v1/token') {
+        const grant = url.searchParams.get('grant_type')
+        if (grant === 'password') {
+          const email = String(body.email ?? '').trim().toLowerCase()
+          const user = users.get(email)
+          if (!user || user.password !== body.password) {
+            return json(res, 400, { msg: 'Invalid login credentials' })
+          }
+          return json(res, 200, sessionFor(user))
+        }
+        if (grant === 'refresh_token') {
+          const email = refreshTokens.get(String(body.refresh_token ?? ''))
+          if (!email) return json(res, 400, { msg: 'Invalid Refresh Token' })
+          return json(res, 200, sessionFor(users.get(email)))
+        }
+        return json(res, 400, { msg: 'unsupported grant_type' })
+      }
+
+      // GET /auth/v1/user — resolve the bearer token
+      if (req.method === 'GET' && url.pathname === '/auth/v1/user') {
+        const email = accessTokens.get(bearer)
+        if (!email) return json(res, 401, { msg: 'invalid claim: missing sub claim' })
+        return json(res, 200, userObject(users.get(email)))
+      }
+
+      // POST /auth/v1/logout — revoke the presented token
+      if (req.method === 'POST' && url.pathname === '/auth/v1/logout') {
+        const email = accessTokens.get(bearer)
+        if (email) {
+          accessTokens.delete(bearer)
+          for (const [token, owner] of refreshTokens) if (owner === email) refreshTokens.delete(token)
+        }
+        res.writeHead(204, CORS)
+        return res.end()
+      }
+
+      return json(res, 404, { msg: 'not found' })
+    })
+    return
   }
 
   // RPCs — respond EXACTLY like the SQL functions (snake_case keys)
@@ -195,4 +305,4 @@ const server = http.createServer((req, res) => {
   json(res, 404, { message: 'not found' })
 })
 
-server.listen(PORT, () => console.log(`mock supabase on http://localhost:${PORT} — slugs: ${Object.keys(DB).join(', ')} (passcode "${PASSCODE}")`))
+server.listen(PORT, () => console.log(`mock supabase on http://localhost:${PORT} — slugs: ${Object.keys(DB).join(', ')} (passcode "${PASSCODE}") — studio: owner@vault.test / spring2026`))

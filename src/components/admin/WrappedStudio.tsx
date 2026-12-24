@@ -17,13 +17,13 @@ import PhonePreview from './PhonePreview'
 
 type TabId = 'import' | 'stats' | 'grid' | 'quiz' | 'photos' | 'publish'
 
-const TABS: Array<{ id: TabId; label: string; icon: typeof FileUp; guidance: string }> = [
-  { id: 'import', label: 'Chat import', icon: FileUp, guidance: 'Start here: upload and parse your chat.' },
-  { id: 'stats', label: 'Wrapped stats', icon: BarChart3, guidance: 'Next: check names, theme, and story-card visibility.' },
-  { id: 'grid', label: 'Commit grid', icon: CalendarHeart, guidance: 'Add the day highlights you want to remember.' },
-  { id: 'quiz', label: 'Who said it?', icon: ListChecks, guidance: 'Choose the quote questions for your friend.' },
-  { id: 'photos', label: 'Photos', icon: ImageIcon, guidance: 'Add the photos that make the story yours.' },
-  { id: 'publish', label: 'Letter & publish', icon: Send, guidance: 'Finish with your letter, passcode, and publish settings.' },
+const TABS: Array<{ id: TabId; label: string; icon: typeof FileUp }> = [
+  { id: 'import', label: 'Chat import', icon: FileUp },
+  { id: 'stats', label: 'Wrapped stats', icon: BarChart3 },
+  { id: 'grid', label: 'Commit grid', icon: CalendarHeart },
+  { id: 'quiz', label: 'Who said it?', icon: ListChecks },
+  { id: 'photos', label: 'Photos', icon: ImageIcon },
+  { id: 'publish', label: 'Letter & publish', icon: Send },
 ]
 
 function newRecord(): WrappedRecord {
@@ -38,6 +38,13 @@ function newRecord(): WrappedRecord {
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   }
+}
+
+/** PostgREST unique-violation detector (23505) — slugs are unique across ALL owners. */
+function isUniqueViolation(e: unknown): boolean {
+  const err = e as { code?: string; message?: string } | null
+  const msg = (err?.message ?? '').toLowerCase()
+  return err?.code === '23505' || msg.includes('duplicate key') || msg.includes('unique constraint') || msg.includes('wrappeds_slug_key')
 }
 
 export default function WrappedStudio() {
@@ -168,14 +175,24 @@ export default function WrappedStudio() {
         updatedAt: new Date().toISOString(),
       }
       final.payload = { ...final.payload, generatedAt: new Date().toISOString() }
-      // client-side slug collision check
+      // client-side slug collision check (own records; cross-user collisions
+      // are caught by the DB's unique constraint below)
       if (!isNew) {
         const others = await repo.list()
         if (others.some((r) => r.slug === final.slug && r.id !== final.id)) {
           final.slug = generateSlug(final.payload.friendName)
         }
       }
-      await repo.save(final)
+      try {
+        await repo.save(final)
+      } catch (e) {
+        // multi-user: slugs are unique across ALL owners — someone else may
+        // hold this link. Re-roll and retry once instead of a raw DB error.
+        if (!isUniqueViolation(e)) throw e
+        final.slug = generateSlug(final.payload.friendName)
+        await repo.save(final)
+        toast(`The link was already taken — re-rolled to /w/${final.slug}`)
+      }
       setRecord(final)
       setDirty(false)
       if (passcodePlain) setPasscodePlain('')
@@ -198,8 +215,6 @@ export default function WrappedStudio() {
   }, [dirty])
 
   const previewRecord = useMemo<WrappedRecord>(() => ({ ...record, slug: record.slug || 'preview' }), [record])
-  const activeStep = TABS.findIndex((t) => t.id === tab)
-  const nextStep = TABS[activeStep + 1]
 
   if (loading) {
     return (
@@ -240,23 +255,6 @@ export default function WrappedStudio() {
       <div className="mt-6 grid items-start gap-8 lg:grid-cols-[1fr_400px]">
         {/* left: tabs */}
         <div className="min-w-0">
-          <div className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-blue-100  px-4 py-3">
-            <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-blue-600">
-                Step {activeStep + 1} of {TABS.length}
-              </p>
-              <p className="mt-1 text-xs font-medium text-slate-700">{TABS[activeStep].guidance}</p>
-            </div>
-            {nextStep ? (
-              <button
-                onClick={() => setTab(nextStep.id)}
-                className="wv-btn-ghost flex-none rounded-full px-3 py-2 text-[10px] font-semibold text-blue-700"
-              >
-                Next: {nextStep.label}
-              </button>
-            ) : null}
-          </div>
-
           <div className="wv-scroll flex gap-1.5 overflow-x-auto pb-1">
             {TABS.map((t, i) => {
               const Icon = t.icon
