@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
-  Download, Eye, Inbox, Link2, LoaderCircle, Pencil, Plus, Power, Trash2, Upload, X,
+  Download, Eye, Inbox, Link2, LoaderCircle, Pencil, Plus, Power, Trash2, X,
 } from 'lucide-react'
 import { useRepo } from '../../lib/repository'
 import { useToast } from '../shared/Toast'
@@ -22,7 +22,6 @@ export default function DashboardList() {
   const [repliesOf, setRepliesOf] = useState<WrappedRecord | null>(null)
   const [replyList, setReplyList] = useState<FriendReply[] | null>(null)
   const [replyError, setReplyError] = useState('')
-  const fileRef = useRef<HTMLInputElement>(null)
 
   const reload = useCallback(async () => {
     setLoading(true)
@@ -46,7 +45,7 @@ export default function DashboardList() {
       setReplyLoadError(replyErrors.length ? `Could not load reply counts: ${replyErrors[0]}` : '')
     } catch (e) {
       setRecords(null)
-      setLoadError(e instanceof Error ? e.message : 'Could not load keepsakes')
+      setLoadError(e instanceof Error ? e.message : 'Could not load the wrapped list')
     } finally {
       setLoading(false)
     }
@@ -74,29 +73,6 @@ export default function DashboardList() {
       toast('Deleted')
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Delete failed', 'err')
-    }
-  }
-
-  async function importBackup(file: File) {
-    try {
-      const data = JSON.parse(await file.text()) as Partial<WrappedRecord>
-      if (!data.payload || !data.slug) throw new Error('Not a keepsake backup')
-      const rec: WrappedRecord = {
-        id: crypto.randomUUID(),
-        slug: data.slug,
-        friendName: data.friendName ?? data.payload.friendName ?? 'friend',
-        status: 'draft',
-        hasPasscode: false,
-        passcodeHash: null,
-        payload: data.payload,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      }
-      await repo.save(rec)
-      await reload()
-      toast('Backup imported — it is a draft now')
-    } catch (e) {
-      toast(e instanceof Error ? e.message : 'Import failed', 'err')
     }
   }
 
@@ -188,7 +164,7 @@ export default function DashboardList() {
   if (records === null && loadError) {
     return (
       <div className="mx-auto mt-12 max-w-lg rounded-2xl border border-red-200 bg-white p-8 text-center">
-        <p className="text-sm font-medium text-red-700">Could not load your keepsakes</p>
+        <p className="text-sm font-medium text-red-700">Could not load the wrapped list</p>
         <p className="mt-2 break-words text-xs text-red-600">{loadError}</p>
         <button
           type="button"
@@ -207,7 +183,7 @@ export default function DashboardList() {
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-slate-900">Your keepsakes</h1>
+          <h1 className="text-xl font-semibold tracking-tight text-slate-900">Your wrapped</h1>
           <p className="font-mono text-[11px] text-slate-400">
             {records.length} total · {records.filter((r) => r.status === 'published').length} published
           </p>
@@ -217,35 +193,22 @@ export default function DashboardList() {
           <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800">{replyLoadError}</p>
         ) : null}
         <div className="flex items-center gap-2">
-          <button
-            onClick={() => fileRef.current?.click()}
-            className="wv-btn-ghost flex h-9 items-center gap-2 rounded-full px-4 text-xs font-medium"
-          >
-            <Upload className="h-3.5 w-3.5" /> Import JSON backup
-          </button>
-          <input
-            ref={fileRef}
-            type="file"
-            accept="application/json,.json"
-            className="hidden"
-            onChange={(e) => e.target.files?.[0] && importBackup(e.target.files[0])}
-          />
           <Link
             to="/admin/new"
             className="wv-btn-primary flex h-9 items-center gap-2 rounded-full px-4 text-xs font-semibold no-underline"
           >
-            <Plus className="h-4 w-4" /> New keepsake
+            <Plus className="h-4 w-4" /> New wrapped
           </Link>
         </div>
       </div>
 
       {records.length === 0 ? (
         <div className="wv-glass mt-8 rounded-3xl border-dashed p-12 text-center">
-          <p className="text-sm font-medium text-slate-700">No keepsakes yet.</p>
+          <p className="text-sm font-medium text-slate-700">Nothing wrapped yet.</p>
           <p className="mt-1 text-xs text-slate-400">Create one from a WhatsApp chat export.</p>
           <div className="mt-5 flex flex-wrap justify-center gap-2">
             <Link to="/admin/new" className="wv-btn-primary flex h-9 items-center gap-2 rounded-full px-5 text-xs font-semibold no-underline">
-              <Plus className="h-4 w-4" /> New keepsake
+              <Plus className="h-4 w-4" /> New wrapped
             </Link>
           </div>
         </div>
@@ -370,7 +333,7 @@ export default function DashboardList() {
       {deleting ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
           <div className="wv-pop w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
-            <h2 className="text-base font-semibold text-slate-900">Delete this keepsake?</h2>
+            <h2 className="text-base font-semibold text-slate-900">Delete this wrapped?</h2>
             <p className="mt-2 text-sm leading-relaxed text-slate-500">
               &ldquo;{deleting.friendName}&rdquo; and its link <span className="font-mono text-xs">/w/{deleting.slug}</span> will be removed permanently, along with any replies.
             </p>

@@ -147,7 +147,7 @@ export default function UsageDashboard() {
             <table className="w-full min-w-[560px] text-left text-sm">
               <thead>
                 <tr className="border-b border-slate-100 text-[10px] uppercase tracking-[0.15em] text-slate-400">
-                  <th className="px-5 py-3 font-medium">Keepsake</th>
+                  <th className="px-5 py-3 font-medium">Wrapped</th>
                   <th className="px-3 py-3 font-medium">Owner</th>
                   <th className="px-3 py-3 font-medium">Status</th>
                   <th className="px-3 py-3 text-right font-medium">Unlocks</th>

@@ -68,7 +68,7 @@ export default function PasscodeGate({ heroUrl, heroCaption, friendName, teaser,
       {/* the floating cover card — centered right over the seam, like the deck */}
       <div className="relative flex h-full items-center justify-center px-6 pb-6">
         <div className="wv-float-card w-full max-w-[330px] rounded-[28px] px-6 py-7 text-center">
-          <p className="text-[10px] font-medium uppercase tracking-[0.3em] text-[var(--wv-muted)]">a keepsake for</p>
+          <p className="text-[10px] font-medium uppercase tracking-[0.3em] text-[var(--wv-muted)]">a wrapped for</p>
           <h1 className="mt-2 text-[30px] font-semibold leading-tight tracking-tight text-[var(--wv-fg)]">{friendName || 'a friend'}</h1>
           <p className="mt-3 text-xs font-medium text-[var(--wv-muted)]">
             {teaser || 'Made from our year'}
@@ -111,7 +111,7 @@ export default function PasscodeGate({ heroUrl, heroCaption, friendName, teaser,
               onClick={onBegin}
               className="group mt-7 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[var(--wv-accent)] text-sm font-semibold text-[var(--wv-on-accent)]"
             >
-              Open your keepsake
+              Open your wrapped
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
             </button>
           ) : null}

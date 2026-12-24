@@ -99,7 +99,7 @@ export default function ViewerPage() {
           <div className="flex h-16 w-16 items-center justify-center rounded-full border border-[var(--wv-line)] bg-[var(--wv-card)]">
             <Gift className="h-7 w-7 text-[var(--wv-accent)]" strokeWidth={1.5} />
           </div>
-          <p className="text-lg font-semibold text-[var(--wv-fg)]">This keepsake isn&apos;t available.</p>
+          <p className="text-lg font-semibold text-[var(--wv-fg)]">This wrapped isn&apos;t available.</p>
           <p className="text-xs font-medium leading-relaxed text-[var(--wv-muted)]">
             the link may be wrong, or it isn&apos;t published yet
           </p>

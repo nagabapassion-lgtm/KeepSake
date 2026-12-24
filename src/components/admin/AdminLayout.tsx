@@ -1,12 +1,31 @@
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link, Outlet } from 'react-router-dom'
 import { Activity, Gift, LogOut } from 'lucide-react'
 import { useRepo } from '../../lib/repository'
 import { useToast } from '../shared/Toast'
 
 export default function AdminLayout({ children }: { children?: ReactNode }) {
-  const { email, signOut } = useRepo()
+  const { repo, email, signOut } = useRepo()
   const toast = useToast()
+
+  // The usage button is the site owner's alone: the same gate the dashboard
+  // itself uses (public.site_admins). Everyone else simply never sees it —
+  // and /admin/usage still shows its owner-only note if visited directly.
+  const [siteAdmin, setSiteAdmin] = useState(false)
+  useEffect(() => {
+    let cancelled = false
+    repo
+      .getUsageStats()
+      .then((stats) => {
+        if (!cancelled) setSiteAdmin(stats.allowed === true)
+      })
+      .catch(() => {
+        if (!cancelled) setSiteAdmin(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [repo])
 
   return (
     <div className="min-h-[100dvh]">
@@ -22,14 +41,16 @@ export default function AdminLayout({ children }: { children?: ReactNode }) {
             </span>
           </Link>
           <div className="flex items-center gap-2 sm:gap-3">
-            <Link
-              to="/admin/usage"
-              title="Site usage analytics (site owner only)"
-              className="wv-btn-ghost flex h-8 flex-none items-center gap-1.5 rounded-full px-3 text-xs font-medium"
-            >
-              <Activity className="h-3.5 w-3.5" />
-              usage
-            </Link>
+            {siteAdmin ? (
+              <Link
+                to="/admin/usage"
+                title="Site usage analytics (site owner only)"
+                className="wv-btn-ghost flex h-8 flex-none items-center gap-1.5 rounded-full px-3 text-xs font-medium"
+              >
+                <Activity className="h-3.5 w-3.5" />
+                usage
+              </Link>
+            ) : null}
             {email ? <span className="hidden max-w-[180px] truncate font-mono text-[11px] text-slate-400 md:block">{email}</span> : null}
             <button
               onClick={async () => {

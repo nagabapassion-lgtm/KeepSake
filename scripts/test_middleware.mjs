@@ -31,7 +31,7 @@ check('og:image absolute', out.includes('content="https://my-app.vercel.app/og-i
 check('twitter:image absolute', out.includes(`<meta name="twitter:image" content="https://my-app.vercel.app/og-image.png" />`))
 check('og:url injected', out.includes('content="https://my-app.vercel.app/w/maya-9x2k"'))
 check('canonical injected', out.includes('rel="canonical"'))
-check('title stays generic (no env)', out.includes('<meta property="og:title" content="A keepsake, for you" />'))
+check('title stays generic (no env)', out.includes('<meta property="og:title" content="A wrapped, for you" />'))
 check('shell intact (root div)', out.includes('<div id="root">'))
 check('shell intact (bundled assets)', /<script[^>]+src="\/assets\//.test(out))
 check('no relative og left', !out.includes('content="/og-image.png"'))
@@ -48,8 +48,8 @@ process.env.VITE_SUPABASE_URL = 'https://sb.example.co'
 process.env.VITE_SUPABASE_ANON_KEY = 'anon-key'
 const res2 = await mw.default(new Request('https://my-app.vercel.app/w/maya-9x2k'))
 const out2 = await res2.text()
-check('personalized og:title', out2.includes('<meta property="og:title" content="A keepsake, for Maya" />'))
-check('personalized <title>', out2.includes('<title>A keepsake, for Maya</title>'))
+check('personalized og:title', out2.includes('<meta property="og:title" content="A wrapped, for Maya" />'))
+check('personalized <title>', out2.includes('<title>A wrapped, for Maya</title>'))
 check('name html-escaped/first-word only', !out2.includes('Okonkwo'))
 
 // --- case 3: RPC failure -> fail open to generic ----------------------------
@@ -61,7 +61,7 @@ globalThis.fetch = async (input) => {
 const res3 = await mw.default(new Request('https://my-app.vercel.app/w/other-slug'))
 const out3 = await res3.text()
 check('rpc down -> still absolute image', out3.includes('content="https://my-app.vercel.app/og-image.png"'))
-check('rpc down -> generic title', out3.includes('<meta property="og:title" content="A keepsake, for you" />'))
+check('rpc down -> generic title', out3.includes('<meta property="og:title" content="A wrapped, for you" />'))
 
 const failed = checks.filter(([, ok]) => !ok)
 console.log(failed.length === 0 ? 'ALL MIDDLEWARE CHECKS PASSED' : `${failed.length} CHECKS FAILED`)

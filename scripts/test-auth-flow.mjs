@@ -5,11 +5,13 @@
 //   node scripts/test-auth-flow.mjs
 //
 import { spawn } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 
 const PORT = 54329
 const BASE = `http://localhost:${PORT}`
+const MOCK_SERVER = fileURLToPath(new URL('./mock-supabase-server.mjs', import.meta.url))
 
-const proc = spawn('node', ['/home/z/my-project/wrapped-vault/scripts/mock-supabase-server.mjs'], {
+const proc = spawn('node', [MOCK_SERVER], {
   env: { ...process.env, MOCK_PORT: String(PORT) },
   stdio: 'ignore',
 })

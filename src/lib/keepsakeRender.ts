@@ -394,7 +394,7 @@ export async function renderKeepsakePng(input: KeepsakeRenderInput): Promise<Blo
   ctx.fillStyle = t.card
   ctx.fillRect(0, 0, CARD_W, cardH)
 
-  // ---- header row: brand / year ----
+  // ---- header row: "keepsake" / year ----
   ctx.font = `400 10px ${MONO}`
   ctx.fillStyle = t.muted
   ctx.textBaseline = 'middle'
@@ -442,7 +442,7 @@ export async function renderKeepsakePng(input: KeepsakeRenderInput): Promise<Blo
   ctx.font = `500 12px ${MONO}`
   ctx.fillStyle = t.accent
   ctx.textBaseline = 'middle'
-  const footerText = 'happy new year!'
+  const footerText = 'HAPPY NEW YEAR!'
   const footerWidth = trackedWidth(ctx, footerText, 3.6)
   const footerCenterX = PAD + CONTENT_W / 2
   drawSparkle(ctx, footerCenterX - footerWidth / 2 - 10, footerTop + FOOTER_H / 2, 3.5)

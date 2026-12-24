@@ -167,7 +167,7 @@ export default function PublishTab({
             <Copy className="h-3.5 w-3.5" /> copy link
           </button>
           <a
-            href={`https://wa.me/?text=${encodeURIComponent(`open your keepsake: ${shareLink(record.slug)}`)}`}
+            href={`https://wa.me/?text=${encodeURIComponent(`open your wrapped: ${shareLink(record.slug)}`)}`}
             target="_blank"
             rel="noreferrer"
             className="wv-btn-ghost flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full text-xs font-medium no-underline"
@@ -238,7 +238,7 @@ export default function PublishTab({
         className="wv-btn-primary flex h-12 w-full items-center justify-center gap-2 rounded-full text-sm font-semibold disabled:opacity-50"
       >
         {saving ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-        {saving ? 'saving…' : 'Save keepsake'}
+        {saving ? 'saving…' : 'Save wrapped'}
       </button>
 
       <p className="flex items-center justify-center gap-1.5 font-mono text-[9px] text-slate-400">

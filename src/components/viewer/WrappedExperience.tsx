@@ -55,7 +55,7 @@ export default function WrappedExperience({ record, mode, stage: stageProp, onSt
         <header className="relative z-10 flex flex-none flex-col items-center gap-1.5 border-b border-[var(--wv-dim)] px-4 pb-2.5 pt-[calc(env(safe-area-inset-top,0px)+14px)]">
           <div className="flex min-w-0 items-baseline gap-2">
             <span className="truncate text-sm font-semibold text-[var(--wv-fg)]">{payload.friendNickname || payload.friendName || 'a friend'}</span>
-            <span className="text-[9px] font-medium uppercase tracking-[0.2em] text-[var(--wv-muted)]">{year} keepsake</span>
+            <span className="text-[9px] font-medium uppercase tracking-[0.2em] text-[var(--wv-muted)]">{year} wrapped</span>
           </div>
           <div className="flex items-center gap-1">
             {[1, 2, 3, 4].map((n) => (

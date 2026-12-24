@@ -20,12 +20,22 @@ type TabId = 'import' | 'stats' | 'grid' | 'quiz' | 'photos' | 'publish'
 
 const TABS: Array<{ id: TabId; label: string; icon: typeof FileUp }> = [
   { id: 'import', label: 'Chat import', icon: FileUp },
-  { id: 'stats', label: 'Keepsake stats', icon: BarChart3 },
+  { id: 'stats', label: 'Wrapped stats', icon: BarChart3 },
   { id: 'grid', label: 'Commit grid', icon: CalendarHeart },
   { id: 'quiz', label: 'Who said it?', icon: ListChecks },
   { id: 'photos', label: 'Photos', icon: ImageIcon },
   { id: 'publish', label: 'Letter & publish', icon: Send },
 ]
+
+/** One-line guidance per step — shown in the step banner above the tabs. */
+const STEP_GUIDE: Record<TabId, string> = {
+  import: 'Start here: upload and parse your chat.',
+  stats: 'The numbers become their story cards — tweak only what you want.',
+  grid: 'Tap a day to write the memories that matter.',
+  quiz: 'Pick the quotes for the who-said-it game.',
+  photos: 'Add the hero and closing photos.',
+  publish: 'Write the letter, set the link, then publish.',
+}
 
 function newRecord(): WrappedRecord {
   return {
@@ -78,7 +88,7 @@ export default function WrappedStudio() {
         if (cancelled) return
         const found = list.find((r) => r.id === id)
         if (!found) {
-          toast('Keepsake not found', 'err')
+          toast('Wrapped not found', 'err')
           navigate('/admin')
           return
         }
@@ -239,7 +249,7 @@ export default function WrappedStudio() {
           </Link>
           <div className="min-w-0">
             <h1 className="truncate text-lg font-semibold tracking-tight text-slate-900">
-              {record.payload.friendName || 'New keepsake'}
+              {record.payload.friendName || 'New wrapped'}
             </h1>
             <p className="font-mono text-[10px] text-slate-400">
               {dirty ? 'unsaved changes' : 'saved'} · {record.status}
@@ -260,7 +270,28 @@ export default function WrappedStudio() {
       <div className="mt-6 grid items-start gap-8 lg:grid-cols-[1fr_400px]">
         {/* left: tabs */}
         <div className="min-w-0">
-          <div className="wv-scroll flex gap-1.5 overflow-x-auto pb-1">
+          {/* step banner — where you are in the 6-step flow */}
+          {(() => {
+            const stepIndex = TABS.findIndex((t) => t.id === tab)
+            const next = TABS[stepIndex + 1]
+            return (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                <p className="font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-slate-400">
+                  Step {stepIndex + 1} of {TABS.length}
+                </p>
+                <p className="min-w-0 flex-1 text-[12px] font-medium text-slate-600">{STEP_GUIDE[tab]}</p>
+                {next ? (
+                  <button
+                    onClick={() => setTab(next.id)}
+                    className="flex h-7 flex-none items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 text-[10px] font-semibold uppercase tracking-[0.12em] text-blue-700"
+                  >
+                    Next: {next.label}
+                  </button>
+                ) : null}
+              </div>
+            )
+          })()}
+          <div className="wv-scroll mt-2 flex gap-1.5 overflow-x-auto pb-1">
             {TABS.map((t, i) => {
               const Icon = t.icon
               return (
