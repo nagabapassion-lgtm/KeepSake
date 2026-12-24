@@ -107,6 +107,21 @@ function drawTracked(ctx: Ctx, text: string, x: number, y: number, ls: number, a
   }
 }
 
+/** Draw a small four-point sparkle for the celebratory footer. */
+function drawSparkle(ctx: Ctx, cx: number, cy: number, r: number): void {
+  ctx.beginPath()
+  ctx.moveTo(cx, cy - r)
+  ctx.lineTo(cx + r * 0.28, cy - r * 0.28)
+  ctx.lineTo(cx + r, cy)
+  ctx.lineTo(cx + r * 0.28, cy + r * 0.28)
+  ctx.lineTo(cx, cy + r)
+  ctx.lineTo(cx - r * 0.28, cy + r * 0.28)
+  ctx.lineTo(cx - r, cy)
+  ctx.lineTo(cx - r * 0.28, cy - r * 0.28)
+  ctx.closePath()
+  ctx.fill()
+}
+
 /** Truncate with an ellipsis until the tracked string fits `maxWidth`. */
 function truncateTracked(ctx: Ctx, text: string, ls: number, maxWidth: number): string {
   if (trackedWidth(ctx, text, ls) <= maxWidth) return text
@@ -379,7 +394,7 @@ export async function renderKeepsakePng(input: KeepsakeRenderInput): Promise<Blo
   ctx.fillStyle = t.card
   ctx.fillRect(0, 0, CARD_W, cardH)
 
-  // ---- header row: "keepsake" / year ----
+  // ---- header row: brand / year ----
   ctx.font = `400 10px ${MONO}`
   ctx.fillStyle = t.muted
   ctx.textBaseline = 'middle'
@@ -427,7 +442,12 @@ export async function renderKeepsakePng(input: KeepsakeRenderInput): Promise<Blo
   ctx.font = `500 12px ${MONO}`
   ctx.fillStyle = t.accent
   ctx.textBaseline = 'middle'
-  drawTracked(ctx, 'happy new year', PAD + CONTENT_W / 2, footerTop + FOOTER_H / 2, 3.6, 'center')
+  const footerText = 'happy new year!'
+  const footerWidth = trackedWidth(ctx, footerText, 3.6)
+  const footerCenterX = PAD + CONTENT_W / 2
+  drawSparkle(ctx, footerCenterX - footerWidth / 2 - 10, footerTop + FOOTER_H / 2, 3.5)
+  drawTracked(ctx, footerText, footerCenterX, footerTop + FOOTER_H / 2, 3.6, 'center')
+  drawSparkle(ctx, footerCenterX + footerWidth / 2 + 10, footerTop + FOOTER_H / 2, 3.5)
 
   ctx.restore() // un-clip
 

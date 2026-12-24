@@ -1,5 +1,5 @@
 // restoreAutoHighlights: seeds auto day messages back onto a wrapped that lost them.
-// Run: node scripts/test-autoseed.mts
+// Run: npm run test:autoseed  (the ts-resolve register hook resolves the extensionless src imports)
 import assert from 'node:assert/strict'
 import { restoreAutoHighlights } from '../src/lib/autoSeed.ts'
 import { createEmptyPayload } from '../src/lib/statsMap.ts'

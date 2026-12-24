@@ -8,7 +8,10 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test:parser": "node scripts/test-parser.mts"
+    "test:parser": "node scripts/test-parser.mts",
+    "test:autoseed": "node --import ./scripts/ts-resolve-register.mjs scripts/test-autoseed.mts",
+    "test:auth": "node scripts/test-auth-flow.mjs",
+    "test:middleware": "node scripts/test_middleware.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",
