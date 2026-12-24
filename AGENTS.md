@@ -43,6 +43,12 @@ before finishing its turn. Keep entries short, factual, and newest-first.
 
 ---
 
+## 2026-12-25 · session-agent (Z.ai) · theme picker removed from act 4 (the letter)
+- **The ask**: "on that last act for the letter, remove that theme picker, just that."
+- `src/components/viewer/LetterView.tsx`: deleted the five theme-dot buttons that floated above the letter card and the `theme`/`setTheme` state — the act now renders strictly in the wrapped's own theme (`payload.theme`), which is also what `KeepsakeCard` and the PNG keepsake export receive. The letter card moved up into the freed space (`pt-8`). Everything else untouched: letter paragraphs, closing photo, song card, reply slot, keepsake card, replay button.
+- The studio-side theme picker (home page + StatsTab theme step) is untouched — the owner still chooses the theme at curation time; friends just no longer re-theme act 4 themselves.
+- Verification: `tsc -b` clean, `vite build` green, `test:parser` passes; mock E2E full journey (maya-test → passcode → acts → quiz 3 rounds → letter): zero theme dots on act 4, letter/keepsake ("HAPPY NEW YEAR!")/reply/replay all present.
+
 ## 2026-12-25 · session-agent (Z.ai) · usage button is the site owner's alone, JSON import removed, wording follows the owner's mockup (KeepSake = product · wrapped = artifact)
 - **The asks**: "that Usage button only shows up in my view", "remove the import JSON back up", "make it look like this (pasted img) — look at the ways keepsake and wrapped are used", and verify every feature from the pushed commit a031584 (multi-owner sign-up flow) survived the branch merges.
 - **Usage button gated** (`AdminLayout.tsx`): on layout mount the header calls `get_usage_stats()` (the same `site_admins` gate as the dashboard) and renders the `usage` link only when `allowed === true`. nagabapassion@gmail.com sees it; a fresh signup does not — E2E-verified both ways. Visiting `/admin/usage` directly still shows the owner-only note (backstop kept).
