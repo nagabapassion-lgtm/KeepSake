@@ -43,6 +43,21 @@ before finishing its turn. Keep entries short, factual, and newest-first.
 
 ---
 
+## 2026-12-24 · AI Studio · refined DashboardList heading, status label, and card top bar
+- `src/components/admin/DashboardList.tsx`: updated heading to `Your wrappeds` (subtitle count uses `published`), replaced the `Live`/`Draft` pill + dot with plain `Published`/`Draft` text, switched each card's top accent bar to a single solid color (`theme.bgTop`), and removed the theme dot/name from the card front.
+- No schema changes.
+
+## 2026-12-24 · AI Studio · swapped admin logo to /favicon.svg and redesigned dashboard wrapped cards
+- `src/components/admin/AdminLayout.tsx`, `src/components/admin/PasswordRecovery.tsx`: replaced the Lucide `Gift` icon badge with the actual KeepSake mark (`/favicon.svg`), matching `HomePage.tsx` and `LoginGate.tsx`.
+- `src/components/admin/DashboardList.tsx`: replaced the crowded icon-heavy table/card rows with a responsive 1/2/3-column card grid featuring a themed top accent bar, friend name, `Live`/`Draft` pill, theme name, updated date, conditional replies pill, clear `Edit` + `Copy link` buttons, and a `More` overflow menu for `Preview gift`, `Publish link`/`Move to drafts`, `Download backup` (with plain `.json` helper text), and `Delete`. Raw `/w/<slug>` text removed from cards.
+- No schema changes.
+
+## 2026-12-24 · AI Studio · redesigned LoginGate (2 tabs + exact favicon) and simplified HomePage on Public branch
+- Synced workspace to the `Public` branch (`nagabapassion-lgtm/KeepSake@Public`), keeping `.env.local` intact and removing stale `main`-only `bun.lock`.
+- `src/components/admin/LoginGate.tsx`: clean light studio card on soft blue-washed canvas, exact `/favicon.svg` brand mark, labeled email/password/confirm-password inputs with show/hide toggles, inline Forgot password link, icon-paired error/status alerts, and segmented `Sign in` / `Create account` tabs. Preserved all `Public` branch auth behavior (`VITE_SIGNUP_CODE` invite gate, `friendlyAuthError`, 8+ char password rule, `check your inbox` confirmation view).
+- `src/pages/HomePage.tsx`: simplified single-screen layout with exact `/favicon.svg`, minimal copy, `Open studio` CTA, and static Aurora split-card preview (themes section and theme dots removed).
+- No schema changes.
+
 ## 2026-12-25 · session-agent (Z.ai) · theme picker removed from act 4 (the letter)
 - **The ask**: "on that last act for the letter, remove that theme picker, just that."
 - `src/components/viewer/LetterView.tsx`: deleted the five theme-dot buttons that floated above the letter card and the `theme`/`setTheme` state — the act now renders strictly in the wrapped's own theme (`payload.theme`), which is also what `KeepsakeCard` and the PNG keepsake export receive. The letter card moved up into the freed space (`pt-8`). Everything else untouched: letter paragraphs, closing photo, song card, reply slot, keepsake card, replay button.

@@ -1,7 +1,18 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
-  Download, Eye, Inbox, Link2, LoaderCircle, Pencil, Plus, Power, Trash2, X,
+  Download,
+  Eye,
+  EyeOff,
+  Globe,
+  Link2,
+  LoaderCircle,
+  MessageSquareHeart,
+  MoreHorizontal,
+  Pencil,
+  Plus,
+  Trash2,
+  X,
 } from 'lucide-react'
 import { useRepo } from '../../lib/repository'
 import { useToast } from '../shared/Toast'
@@ -22,6 +33,7 @@ export default function DashboardList() {
   const [repliesOf, setRepliesOf] = useState<WrappedRecord | null>(null)
   const [replyList, setReplyList] = useState<FriendReply[] | null>(null)
   const [replyError, setReplyError] = useState('')
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null)
 
   const reload = useCallback(async () => {
     setLoading(true)
@@ -55,7 +67,23 @@ export default function DashboardList() {
     if (userId) void reload()
   }, [reload, userId])
 
+  // Close the card overflow menu on outside click or Escape
+  useEffect(() => {
+    if (!openMenuId) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpenMenuId(null)
+    }
+    const onClick = () => setOpenMenuId(null)
+    window.addEventListener('keydown', onKey)
+    window.addEventListener('click', onClick)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('click', onClick)
+    }
+  }, [openMenuId])
+
   async function togglePublish(rec: WrappedRecord) {
+    setOpenMenuId(null)
     try {
       await repo.save({ ...rec, status: rec.status === 'published' ? 'draft' : 'published' })
       await reload()
@@ -87,72 +115,6 @@ export default function DashboardList() {
     }
   }
 
-  function ActionRow({ rec }: { rec: WrappedRecord }) {
-    const stop = (e: React.MouseEvent) => e.stopPropagation()
-    return (
-      <>
-        <Link
-          to={`/admin/edit/${rec.id}`}
-          title="Edit"
-          onClick={stop}
-          className="rounded-lg p-2 text-slate-400 hover:bg-blue-50 hover:text-blue-700"
-        >
-          <Pencil className="h-4 w-4" />
-        </Link>
-        <a
-          href={`/w/${rec.slug}`}
-          target="_blank"
-          rel="noreferrer"
-          title="Preview"
-          onClick={stop}
-          className="rounded-lg p-2 text-slate-400 hover:bg-blue-50 hover:text-blue-700"
-        >
-          <Eye className="h-4 w-4" />
-        </a>
-        <button
-          title="Copy share link"
-          onClick={async (e) => {
-            e.stopPropagation()
-            if (await copyText(shareLink(rec.slug))) toast('Share link copied')
-          }}
-          className="rounded-lg p-2 text-slate-400 hover:bg-blue-50 hover:text-blue-700"
-        >
-          <Link2 className="h-4 w-4" />
-        </button>
-        <button
-          title={rec.status === 'published' ? 'Move to draft' : 'Publish'}
-          onClick={(e) => {
-            e.stopPropagation()
-            togglePublish(rec)
-          }}
-          className={'rounded-lg p-2 hover:bg-blue-50 ' + (rec.status === 'published' ? 'text-emerald-500 hover:text-emerald-700' : 'text-slate-400 hover:text-blue-700')}
-        >
-          <Power className="h-4 w-4" />
-        </button>
-        <button
-          title="Export JSON backup"
-          onClick={(e) => {
-            e.stopPropagation()
-            downloadJson(`${rec.slug}-backup.json`, rec)
-          }}
-          className="rounded-lg p-2 text-slate-400 hover:bg-blue-50 hover:text-blue-700"
-        >
-          <Download className="h-4 w-4" />
-        </button>
-        <button
-          title="Delete"
-          onClick={(e) => {
-            e.stopPropagation()
-            setDeleting(rec)
-          }}
-          className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600"
-        >
-          <Trash2 className="h-4 w-4" />
-        </button>
-      </>
-    )
-  }
-
   if (records === null && loading) {
     return (
       <div className="flex items-center justify-center py-24 text-slate-400">
@@ -179,154 +141,231 @@ export default function DashboardList() {
 
   if (records === null) return null
 
+  const publishedCount = records.filter((r) => r.status === 'published').length
+
   return (
     <div>
+      {/* Page heading */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-slate-900">Your wrapped</h1>
-          <p className="font-mono text-[11px] text-slate-400">
-            {records.length} total · {records.filter((r) => r.status === 'published').length} published
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Your wrappeds</h1>
+          <p className="mt-0.5 text-sm text-slate-500">
+            {records.length === 0
+              ? 'Create a private gift from a chat export.'
+              : `${records.length} ${records.length === 1 ? 'gift' : 'gifts'} · ${publishedCount} published`}
           </p>
         </div>
-
-        {replyLoadError ? (
-          <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800">{replyLoadError}</p>
-        ) : null}
-        <div className="flex items-center gap-2">
-          <Link
-            to="/admin/new"
-            className="wv-btn-primary flex h-9 items-center gap-2 rounded-full px-4 text-xs font-semibold no-underline"
-          >
-            <Plus className="h-4 w-4" /> New wrapped
-          </Link>
-        </div>
+        <Link
+          to="/admin/new"
+          className="wv-btn-primary inline-flex h-10 items-center gap-2 rounded-full px-5 text-sm font-semibold no-underline"
+        >
+          <Plus className="h-4 w-4" />
+          New wrapped
+        </Link>
       </div>
+
+      {replyLoadError ? (
+        <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800">
+          {replyLoadError}
+        </p>
+      ) : null}
 
       {records.length === 0 ? (
         <div className="wv-glass mt-8 rounded-3xl border-dashed p-12 text-center">
-          <p className="text-sm font-medium text-slate-700">Nothing wrapped yet.</p>
-          <p className="mt-1 text-xs text-slate-400">Create one from a WhatsApp chat export.</p>
-          <div className="mt-5 flex flex-wrap justify-center gap-2">
-            <Link to="/admin/new" className="wv-btn-primary flex h-9 items-center gap-2 rounded-full px-5 text-xs font-semibold no-underline">
-              <Plus className="h-4 w-4" /> New wrapped
+          <p className="text-base font-medium text-slate-800">Nothing wrapped yet.</p>
+          <p className="mt-1.5 text-sm text-slate-500">Start by uploading a WhatsApp chat export.</p>
+          <div className="mt-6 flex justify-center">
+            <Link
+              to="/admin/new"
+              className="wv-btn-primary inline-flex h-10 items-center gap-2 rounded-full px-5 text-sm font-semibold no-underline"
+            >
+              <Plus className="h-4 w-4" />
+              New wrapped
             </Link>
           </div>
         </div>
       ) : (
-        <>
-          {/* mobile: stacked glass cards — tapping anywhere opens the editor */}
-          <div className="mt-6 space-y-3 md:hidden">
-            {records.map((rec) => (
-              <div key={rec.id} className="wv-glass rounded-2xl p-4">
-                <Link to={`/admin/edit/${rec.id}`} className="block no-underline">
+        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {records.map((rec) => {
+            const theme = THEMES[rec.payload.theme] ?? THEMES.aurora
+            const isPublished = rec.status === 'published'
+            const replyCount = replies[rec.id] ?? 0
+            const menuOpen = openMenuId === rec.id
+            const updatedLabel = fmtDate(rec.updatedAt.slice(0, 10), 'short')
+
+            return (
+              <article
+                key={rec.id}
+                onClick={() => navigate(`/admin/edit/${rec.id}`)}
+                className={
+                  'group relative flex cursor-pointer flex-col rounded-2xl border border-slate-200/80 bg-white shadow-[0_8px_28px_-18px_rgba(15,23,42,0.18)] transition-all hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-[0_16px_38px_-18px_rgba(30,64,175,0.22)]' +
+                  (menuOpen ? ' z-20' : '')
+                }
+              >
+                {/* Uniform solid top bar using the gift theme's major color */}
+                <div
+                  className="h-1.5 w-full rounded-t-2xl"
+                  style={{ backgroundColor: theme.bgTop }}
+                />
+
+                {/* Card body */}
+                <div className="flex flex-1 flex-col p-5">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="truncate text-[15px] font-semibold text-slate-900">{rec.friendName || '—'}</p>
-                      <p className="mt-0.5 truncate font-mono text-[11px] text-slate-400">/w/{rec.slug}</p>
+                      <h2 className="truncate text-lg font-semibold tracking-tight text-slate-900">
+                        {rec.friendName || 'Untitled'}
+                      </h2>
+                      <p className="mt-1 text-xs text-slate-500">Updated {updatedLabel}</p>
                     </div>
-                    <span
-                      title={THEMES[rec.payload.theme].label}
-                      className="mt-1 h-4 w-4 flex-none rounded-full border border-slate-200"
-                      style={{ background: `linear-gradient(135deg, ${THEMES[rec.payload.theme].bg} 55%, ${THEMES[rec.payload.theme].accent} 55%)` }}
-                    />
-                  </div>
-                  <div className="mt-3 flex items-center gap-2">
+
                     <span
                       className={
-                        'inline-flex items-center rounded-full px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider ' +
-                        (rec.status === 'published' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500')
+                        'flex-none pt-1 text-xs font-medium ' +
+                        (isPublished ? 'text-emerald-600' : 'text-slate-400')
                       }
                     >
-                      {rec.status}
+                      {isPublished ? 'Published' : 'Draft'}
                     </span>
-                    <span className="font-mono text-[10px] text-slate-400">{fmtDate(rec.updatedAt.slice(0, 10), 'short')}</span>
                   </div>
-                </Link>
-                <div className="mt-3 flex items-center justify-between gap-1 border-t border-slate-100 pt-3">
-                  {replies[rec.id] ? (
-                    <button onClick={() => openReplies(rec)} className="flex items-center gap-1.5 rounded-full bg-rose-50 px-2.5 py-1 font-mono text-[10px] text-rose-600">
-                      <Inbox className="h-3 w-3" /> {replies[rec.id]}
-                    </button>
-                  ) : (
-                    <span className="font-mono text-[10px] text-slate-300">tap to edit</span>
-                  )}
-                  <ActionRow rec={rec} />
-                </div>
-              </div>
-            ))}
-          </div>
 
-          {/* md+: table */}
-          <div className="wv-glass mt-6 hidden overflow-hidden rounded-2xl md:block">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-slate-100 text-[10px] uppercase tracking-[0.15em] text-slate-400">
-                  <th className="px-5 py-3 font-medium">Friend</th>
-                  <th className="px-3 py-3 font-medium">Link</th>
-                  <th className="px-3 py-3 font-medium">Theme</th>
-                  <th className="px-3 py-3 font-medium">Status</th>
-                  <th className="px-3 py-3 font-medium">Replies</th>
-                  <th className="px-3 py-3 font-medium">Updated</th>
-                  <th className="px-5 py-3 text-right font-medium">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {records.map((rec) => (
-                  <tr
-                    key={rec.id}
-                    onClick={() => navigate(`/admin/edit/${rec.id}`)}
-                    className="group cursor-pointer border-b border-slate-50 last:border-b-0 hover:bg-blue-50/40"
-                  >
-                    <td className="px-5 py-3.5">
-                      <span className="font-medium text-slate-900">{rec.friendName || '—'}</span>
-                    </td>
-                    <td className="px-3 py-3.5">
-                      <span className="font-mono text-[11px] text-slate-400">/w/{rec.slug}</span>
-                    </td>
-                    <td className="px-3 py-3.5">
-                      <span
-                        title={THEMES[rec.payload.theme].label}
-                        className="inline-block h-4 w-4 rounded-full border border-slate-200"
-                        style={{ background: `linear-gradient(135deg, ${THEMES[rec.payload.theme].bg} 55%, ${THEMES[rec.payload.theme].accent} 55%)` }}
-                      />
-                    </td>
-                    <td className="px-3 py-3.5">
-                      <span
+                  {/* Replies pill only when there is at least one reply */}
+                  {replyCount > 0 ? (
+                    <div className="mt-4">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          void openReplies(rec)
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-3 py-1.5 text-xs font-medium text-rose-700 transition-colors hover:bg-rose-100"
+                      >
+                        <MessageSquareHeart className="h-3.5 w-3.5" />
+                        {replyCount} {replyCount === 1 ? 'reply' : 'replies'}
+                      </button>
+                    </div>
+                  ) : null}
+
+                  {/* Primary actions bar */}
+                  <div className="mt-auto flex items-center justify-between gap-2 pt-5">
+                    <div className="flex items-center gap-2">
+                      <Link
+                        to={`/admin/edit/${rec.id}`}
+                        onClick={(e) => e.stopPropagation()}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-full bg-slate-900 px-4 text-xs font-semibold text-white no-underline transition-colors hover:bg-[#1E40AF]"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                        Edit
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={async (e) => {
+                          e.stopPropagation()
+                          if (await copyText(shareLink(rec.slug))) {
+                            toast('Share link copied')
+                          }
+                        }}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 text-xs font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50"
+                      >
+                        <Link2 className="h-3.5 w-3.5" />
+                        Copy link
+                      </button>
+                    </div>
+
+                    {/* Overflow menu for secondary actions */}
+                    <div className="relative">
+                      <button
+                        type="button"
+                        aria-label={`More actions for ${rec.friendName || 'wrapped'}`}
+                        aria-expanded={menuOpen}
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          setOpenMenuId(menuOpen ? null : rec.id)
+                        }}
                         className={
-                          'inline-flex items-center rounded-full px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider ' +
-                          (rec.status === 'published' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500')
+                          'inline-flex h-9 w-9 items-center justify-center rounded-full border text-slate-500 transition-colors ' +
+                          (menuOpen
+                            ? 'border-slate-300 bg-slate-100 text-slate-900'
+                            : 'border-transparent hover:border-slate-200 hover:bg-slate-50 hover:text-slate-900')
                         }
                       >
-                        {rec.status}
-                      </span>
-                    </td>
-                    <td className="px-3 py-3.5">
-                      {replies[rec.id] ? (
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            openReplies(rec)
-                          }}
-                          className="flex items-center gap-1.5 rounded-full bg-rose-50 px-2.5 py-1 font-mono text-[10px] text-rose-600"
+                        <MoreHorizontal className="h-4 w-4" />
+                      </button>
+
+                      {menuOpen ? (
+                        <div
+                          onClick={(e) => e.stopPropagation()}
+                          className="absolute right-0 top-11 z-30 w-56 rounded-2xl border border-slate-200/90 bg-white p-1.5 shadow-[0_18px_40px_-12px_rgba(15,23,42,0.22)]"
                         >
-                          <Inbox className="h-3 w-3" /> {replies[rec.id]}
-                        </button>
-                      ) : (
-                        <span className="font-mono text-[11px] text-slate-300">0</span>
-                      )}
-                    </td>
-                    <td className="px-3 py-3.5 font-mono text-[11px] text-slate-400">{fmtDate(rec.updatedAt.slice(0, 10), 'short')}</td>
-                    <td className="px-5 py-3.5">
-                      <div className="flex items-center justify-end gap-1">
-                        <ActionRow rec={rec} />
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </>
+                          <a
+                            href={`/w/${rec.slug}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            onClick={() => setOpenMenuId(null)}
+                            className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-slate-700 no-underline transition-colors hover:bg-slate-50"
+                          >
+                            <Eye className="h-4 w-4 text-slate-400" />
+                            Preview gift
+                          </a>
+
+                          <button
+                            type="button"
+                            onClick={() => void togglePublish(rec)}
+                            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
+                          >
+                            {isPublished ? (
+                              <>
+                                <EyeOff className="h-4 w-4 text-slate-400" />
+                                Move to drafts
+                              </>
+                            ) : (
+                              <>
+                                <Globe className="h-4 w-4 text-emerald-600" />
+                                Publish link
+                              </>
+                            )}
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenMenuId(null)
+                              downloadJson(`${rec.slug}-backup.json`, rec)
+                            }}
+                            className="flex w-full items-start gap-2.5 rounded-xl px-3 py-2 text-left transition-colors hover:bg-slate-50"
+                          >
+                            <Download className="mt-0.5 h-4 w-4 flex-none text-slate-400" />
+                            <span>
+                              <span className="block text-xs font-medium text-slate-700">
+                                Download backup
+                              </span>
+                              <span className="block text-[11px] text-slate-400">
+                                Save a personal copy (.json)
+                              </span>
+                            </span>
+                          </button>
+
+                          <div className="my-1 border-t border-slate-100" />
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenMenuId(null)
+                              setDeleting(rec)
+                            }}
+                            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-medium text-red-600 transition-colors hover:bg-red-50"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                            Delete
+                          </button>
+                        </div>
+                      ) : null}
+                    </div>
+                  </div>
+                </div>
+              </article>
+            )
+          })}
+        </div>
       )}
 
       {/* delete confirmation */}
@@ -335,13 +374,20 @@ export default function DashboardList() {
           <div className="wv-pop w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
             <h2 className="text-base font-semibold text-slate-900">Delete this wrapped?</h2>
             <p className="mt-2 text-sm leading-relaxed text-slate-500">
-              &ldquo;{deleting.friendName}&rdquo; and its link <span className="font-mono text-xs">/w/{deleting.slug}</span> will be removed permanently, along with any replies.
+              &ldquo;{deleting.friendName || 'Untitled'}&rdquo; and its private link will be removed
+              permanently, along with any replies.
             </p>
             <div className="mt-5 flex justify-end gap-2">
-              <button onClick={() => setDeleting(null)} className="wv-btn-ghost h-9 rounded-full px-4 text-xs font-medium">
+              <button
+                onClick={() => setDeleting(null)}
+                className="wv-btn-ghost h-9 rounded-full px-4 text-xs font-medium"
+              >
                 Cancel
               </button>
-              <button onClick={() => remove(deleting)} className="h-9 rounded-full bg-red-600 px-4 text-xs font-semibold text-white">
+              <button
+                onClick={() => void remove(deleting)}
+                className="h-9 rounded-full bg-red-600 px-4 text-xs font-semibold text-white"
+              >
                 Delete
               </button>
             </div>
@@ -357,7 +403,10 @@ export default function DashboardList() {
               <h2 className="text-base font-semibold text-slate-900">
                 Replies · {repliesOf.friendName}
               </h2>
-              <button onClick={() => setRepliesOf(null)} className="rounded-full p-1.5 text-slate-400 hover:bg-slate-100">
+              <button
+                onClick={() => setRepliesOf(null)}
+                className="rounded-full p-1.5 text-slate-400 hover:bg-slate-100"
+              >
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -367,7 +416,7 @@ export default function DashboardList() {
                   <p className="py-6 text-center text-xs text-red-600">{replyError}</p>
                 ) : (
                   <div className="flex justify-center py-6 text-slate-400">
-                  <LoaderCircle className="h-5 w-5 animate-spin" />
+                    <LoaderCircle className="h-5 w-5 animate-spin" />
                   </div>
                 )
               ) : replyList.length === 0 ? (
@@ -379,7 +428,12 @@ export default function DashboardList() {
                       <p className="text-sm leading-relaxed text-slate-800">{r.message}</p>
                       <div className="mt-2 flex items-center justify-between">
                         <span className="font-mono text-[10px] text-slate-400">
-                          {new Date(r.createdAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                          {new Date(r.createdAt).toLocaleString('en-US', {
+                            month: 'short',
+                            day: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })}
                         </span>
                         <button
                           onClick={async () => {

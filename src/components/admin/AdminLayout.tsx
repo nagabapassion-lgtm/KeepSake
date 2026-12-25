@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, Outlet } from 'react-router-dom'
-import { Activity, Gift, LogOut } from 'lucide-react'
+import { Activity, LogOut } from 'lucide-react'
 import { useRepo } from '../../lib/repository'
 import { useToast } from '../shared/Toast'
 
@@ -32,9 +32,11 @@ export default function AdminLayout({ children }: { children?: ReactNode }) {
       <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/75 backdrop-blur-xl">
         <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
           <Link to="/admin" className="flex min-w-0 items-center gap-2.5 no-underline">
-            <span className="flex h-8 w-8 flex-none items-center justify-center rounded-lg bg-[linear-gradient(135deg,#2563eb,#1d4ed8)] shadow-[0_8px_18px_-8px_rgba(29,78,216,0.7)]">
-              <Gift className="h-4 w-4 text-white" strokeWidth={1.5} />
-            </span>
+            <img
+              src="/favicon.svg"
+              alt="KeepSake logo"
+              className="h-8 w-8 flex-none rounded-lg shadow-[0_6px_14px_-6px_rgba(30,64,175,0.55)]"
+            />
             <span className="truncate text-[15px] font-semibold tracking-tight text-slate-900">KeepSake</span>
             <span className="hidden rounded-full border border-slate-200 px-2 py-0.5 text-[9px] font-medium uppercase tracking-[0.2em] text-slate-400 sm:inline">
               studio

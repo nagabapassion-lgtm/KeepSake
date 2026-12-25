@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Eye, EyeOff, Gift, ShieldCheck } from 'lucide-react'
+import { Eye, EyeOff, ShieldCheck } from 'lucide-react'
 import { useRepo } from '../../lib/repository'
 
 export default function PasswordRecovery() {
@@ -36,9 +36,11 @@ export default function PasswordRecovery() {
       style={{ background: 'radial-gradient(circle at 50% 20%, #1b2a4a 0%, #0c1220 75%)' }}
     >
       <form onSubmit={submit} className="wv-glass w-full max-w-sm rounded-3xl p-8">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[linear-gradient(135deg,#2563eb,#1d4ed8)] shadow-[0_10px_22px_-10px_rgba(29,78,216,0.8)]">
-          <Gift className="h-5 w-5 text-white" strokeWidth={1.5} />
-        </div>
+        <img
+          src="/favicon.svg"
+          alt="KeepSake logo"
+          className="mx-auto h-12 w-12 rounded-2xl shadow-[0_10px_22px_-10px_rgba(30,64,175,0.55)]"
+        />
         <h1 className="mt-4 text-center text-xl font-semibold tracking-tight text-slate-900">Set new password</h1>
         <p className="mt-1 text-center text-xs leading-relaxed text-slate-500">
           Choose a new password for your studio account.
