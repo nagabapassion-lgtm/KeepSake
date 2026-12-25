@@ -1,7 +1,13 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, ChevronDown } from 'lucide-react'
-import heroFriendsImg from '../assets/images/keepsake_campus_friends_1798216433572.jpg'
+import heroMobileWebp from '../assets/images/keepsake-hero-mobile.webp'
+import heroDesktopWebp from '../assets/images/keepsake-hero-desktop.webp'
+import heroFallbackJpg from '../assets/images/keepsake-hero-fallback.jpg'
+
+/** Tiny 28×16 blur-up preview (~447 bytes) shown instantly while the WebP downloads. */
+const HERO_BLUR_DATA_URL =
+  'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEBLAEsAAD/2wBDABIMDRANCxIQDhAUExIVGywdGxgYGzYnKSAsQDlEQz85Pj1HUGZXR0thTT0+WXlaYWltcnNyRVV9hnxvhWZwcm7/2wBDARMUFBsXGzQdHTRuST5Jbm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm7/wAARCAAQABwDASIAAhEBAxEB/8QAFwAAAwEAAAAAAAAAAAAAAAAAAQUGA//EACYQAAICAQMCBgMAAAAAAAAAAAECAwQRAAUSITETIiRBUWFxgbH/xAAWAQEBAQAAAAAAAAAAAAAAAAACAAH/xAAYEQEBAQEBAAAAAAAAAAAAAAABABFBUf/aAAwDAQACEQMRAD8ANacx2JFsUGjMEZkBJOWx7A6O37p4VYu8bKkmXwz4IGhvm4mwno4sOBxLE5PHPUD20njbdGh4omEYEcSoOR1zj67/AI0QeU5mM/luc6qGu2SQMgEE4+e+t6+7yRxBFsR4Xp1B1L1471OaMPDHz7lGHmYfB+sf3VLQs0pKqtZoRpKe/FgAf1nWu+xAv//Z'
 
 const STEPS = [
   {
@@ -49,7 +55,16 @@ const STEPS = [
 ]
 
 export default function HomePage() {
+  const [heroLoaded, setHeroLoaded] = useState(false)
   const [heroFailed, setHeroFailed] = useState(false)
+  const imgRef = useRef<HTMLImageElement | null>(null)
+
+  useEffect(() => {
+    const img = imgRef.current
+    if (img?.complete && img.naturalWidth > 0) {
+      setHeroLoaded(true)
+    }
+  }, [])
 
   function scrollToGuide(e: React.MouseEvent<HTMLAnchorElement>) {
     e.preventDefault()
@@ -66,14 +81,36 @@ export default function HomePage() {
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[linear-gradient(160deg,#1a2f6e_0%,#121a2c_65%,#0d1424_100%)]"
       >
+        {/* Instant 447-byte blurred preview so there is zero blank flash */}
         {!heroFailed && (
           <img
-            src={heroFriendsImg}
+            src={HERO_BLUR_DATA_URL}
             alt=""
-            referrerPolicy="no-referrer"
-            onError={() => setHeroFailed(true)}
-            className="h-full w-full object-cover object-[50%_28%]"
+            className="absolute inset-0 h-full w-full scale-105 object-cover object-[50%_28%] blur-md"
           />
+        )}
+
+        {!heroFailed && (
+          <picture className="absolute inset-0 h-full w-full">
+            <source media="(max-width: 768px)" srcSet={heroMobileWebp} type="image/webp" />
+            <source srcSet={heroDesktopWebp} type="image/webp" />
+            <img
+              ref={imgRef}
+              src={heroFallbackJpg}
+              alt=""
+              width={1376}
+              height={768}
+              loading="eager"
+              decoding="async"
+              fetchPriority="high"
+              referrerPolicy="no-referrer"
+              onLoad={() => setHeroLoaded(true)}
+              onError={() => setHeroFailed(true)}
+              className={`h-full w-full object-cover object-[50%_28%] transition-opacity duration-500 ${
+                heroLoaded ? 'opacity-100' : 'opacity-0'
+              }`}
+            />
+          </picture>
         )}
 
         {/* Measured contrast scrims */}

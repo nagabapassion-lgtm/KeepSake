@@ -43,9 +43,9 @@ before finishing its turn. Keep entries short, factual, and newest-first.
 
 ---
 
-## 2026-12-25 · AI Studio · static campus-friends background and enlarged KeepSake lockup on the landing page
-- `src/pages/HomePage.tsx`: generated a bright daylight hero photo inspired by the user's reference (`src/assets/images/keepsake_campus_friends_1798216433572.jpg`) and placed it in a `fixed inset-0` layer with measured contrast scrims so the entire page scrolls over one continuous static background. Enlarged and centered the **KeepSake** logo + wordmark, headline, **Open studio**, and **How it works** over the hero; removed the white frosted band behind **How it works** and the footer (white heading/subtitle/footer ink directly over the photo) and removed the bottom **Ready to start? Open studio** row.
-- Packaged this batch (`HomePage.tsx`, the generated hero image, and `AGENTS.md`) in `public/keepsake-homepage-guide.zip`.
+## 2026-12-25 · AI Studio · static campus-friends background, optimized loading, and enlarged KeepSake lockup
+- `src/pages/HomePage.tsx`: replaced the 918 KB raw hero JPEG with responsive optimized assets (`keepsake-hero-mobile.webp` 52 KB, `keepsake-hero-desktop.webp` 117 KB, progressive `keepsake-hero-fallback.jpg` 136 KB) plus an inline 447-byte blur-up placeholder, `fetchPriority="high"`, and smooth cross-fade into the `fixed inset-0` background so the entire page scrolls over one fast, static backdrop. Enlarged centered **KeepSake** lockup and kept the 6 tinted step cards directly over the photo (no white band, no bottom **Ready to start** row).
+- Packaged this batch (`HomePage.tsx`, the 3 optimized hero images, and `AGENTS.md`) in `public/keepsake-homepage-guide.zip`.
 - No schema changes.
 
 ## 2026-12-25 · AI Studio · added subtle 6-step guide cards below the fold on the landing page
