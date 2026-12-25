@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { CheckCircle2, FileText, LoaderCircle, Upload } from 'lucide-react'
 import { parseWhatsAppChat, type ParseOptions } from '../../lib/chatParser'
 import { setChatSource } from '../../lib/chatSession'
+import { describeCleanup, extractChatFromZip } from '../../lib/zipChat'
 import type { ParsedChatResult } from '../../types/wrapped'
 import { fmtDate, fmtDateRange, fmtDuration, fmtNumber } from '../../lib/utils'
 
@@ -28,6 +29,7 @@ export default function ChatImportTab({ recordId, onApplied, hasStats }: Props) 
   const [busy, setBusy] = useState(false)
   const [dragging, setDragging] = useState(false)
   const [error, setError] = useState('')
+  const [zipNote, setZipNote] = useState('')
   const fileRef = useRef<HTMLInputElement>(null)
 
   function loadText(text: string, name: string) {
@@ -39,6 +41,27 @@ export default function ChatImportTab({ recordId, onApplied, hasStats }: Props) 
   }
 
   async function readFile(file: File) {
+    setError('')
+    setZipNote('')
+    const isZip =
+      /\.zip$/i.test(file.name) || file.type === 'application/zip' || file.type === 'application/x-zip-compressed'
+    const isTxt = /\.txt$/i.test(file.name) || file.type === 'text/plain'
+    if (isZip) {
+      // the whole "attach media" zip, unpacked and cleaned right here in the tab:
+      // we keep only the chat .txt and drop the contacts, photos and other files.
+      try {
+        const chat = await extractChatFromZip(file)
+        loadText(chat.text, chat.keptName)
+        setZipNote(describeCleanup(file.name, chat))
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'Could not read that zip')
+      }
+      return
+    }
+    if (!isTxt) {
+      setError(`Drop a .txt export or a .zip — "${file.name}" is neither.`)
+      return
+    }
     try {
       const text = await file.text()
       loadText(text, file.name)
@@ -79,7 +102,7 @@ export default function ChatImportTab({ recordId, onApplied, hasStats }: Props) 
   return (
     <div className="space-y-5">
       <p className="rounded-xl border border-slate-200 bg-white/70 px-4 py-3 text-[11px] font-medium text-slate-500">
-        Parsed in your browser — the chat never leaves this tab.
+        Parsed and cleaned in your browser — the chat never leaves this tab. Zips are unpacked here too.
       </p>
 
       {/* dropzone */}
@@ -102,6 +125,7 @@ export default function ChatImportTab({ recordId, onApplied, hasStats }: Props) 
             <FileText className="h-6 w-6 text-slate-400" />
             <p className="text-sm font-medium text-slate-700">{fileName}</p>
             <p className="font-mono text-[10px] text-slate-400">{fmtNumber(rawText.length)} chars · in memory, ready to parse</p>
+            {zipNote ? <p className="mt-1 font-mono text-[10px] leading-relaxed text-emerald-600">{zipNote}</p> : null}
             <button onClick={() => fileRef.current?.click()} className="mt-2 text-[11px] font-medium text-slate-500 underline">
               choose a different file
             </button>
@@ -110,7 +134,7 @@ export default function ChatImportTab({ recordId, onApplied, hasStats }: Props) 
           <>
             <Upload className="h-6 w-6 text-slate-300" />
             <p className="text-sm font-medium text-slate-600">Drop your WhatsApp export here</p>
-            <p className="text-[10px] font-medium text-slate-400">.txt · Android or iOS export</p>
+            <p className="text-[10px] font-medium text-slate-400">.txt or the whole .zip — contacts &amp; media cleaned out</p>
             <button onClick={() => fileRef.current?.click()} className="wv-btn-ghost mt-2 h-9 rounded-full px-4 text-xs font-medium">
               Browse files
             </button>
@@ -119,7 +143,7 @@ export default function ChatImportTab({ recordId, onApplied, hasStats }: Props) 
         <input
           ref={fileRef}
           type="file"
-          accept=".txt,text/plain"
+          accept=".txt,.zip"
           className="hidden"
           onChange={(e) => e.target.files?.[0] && readFile(e.target.files[0])}
         />

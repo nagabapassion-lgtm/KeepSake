@@ -42,7 +42,7 @@ const TABS: Array<{ id: TabId; label: string; icon: typeof FileUp }> = [
 
 /** One-line guidance per step — shown in the step banner above the tabs. */
 const STEP_GUIDE: Record<TabId, string> = {
-  import: 'Start here: upload and parse your chat.',
+  import: 'Start here: drop the .txt or the whole .zip export, then parse.',
   stats: 'The numbers become their story cards — tweak only what you want.',
   grid: 'Tap a day to write the memories that matter.',
   quiz: 'Pick the quotes for the who-said-it game.',

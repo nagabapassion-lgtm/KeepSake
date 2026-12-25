@@ -13,7 +13,7 @@ const STEPS = [
   {
     number: '01',
     title: 'Chat import',
-    description: 'Export your WhatsApp chat without media and drop it in. Parsed privately in your browser.',
+    description: 'Export your WhatsApp chat and drop it in — the .txt or the whole .zip. Media and contacts are cleaned out in your browser.',
     surface: 'bg-[#edf3ff]/95 border-[#d6e4ff]',
     accent: 'text-[#1e40af]',
   },
