@@ -1,114 +1,189 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight } from 'lucide-react'
-import { THEMES } from '../lib/themes'
+import { ArrowRight, ChevronDown } from 'lucide-react'
+import heroFriendsImg from '../assets/images/keepsake_campus_friends_1798216433572.jpg'
 
-const PREVIEW_LEVELS = [
-  0, 1, 2, 3, 2, 1, 4, 5, 3, 2,
-  1, 2, 4, 3, 5, 4, 2, 1, 2, 3,
-  2, 1, 3, 5, 4, 3, 2, 4, 5, 2,
+const STEPS = [
+  {
+    number: '01',
+    title: 'Chat import',
+    description: 'Export your WhatsApp chat without media and drop it in. Parsed privately in your browser.',
+    surface: 'bg-[#edf3ff]/95 border-[#d6e4ff]',
+    accent: 'text-[#1e40af]',
+  },
+  {
+    number: '02',
+    title: 'Wrapped stats',
+    description: 'Review the automatic counts, pick a theme, and tweak any story card you want.',
+    surface: 'bg-[#edf7f2]/95 border-[#cde8da]',
+    accent: 'text-[#166534]',
+  },
+  {
+    number: '03',
+    title: 'Memory calendar',
+    description: 'Tap meaningful days to add short notes or photos behind the dates that matter.',
+    surface: 'bg-[#f2f0ff]/95 border-[#ddd8fa]',
+    accent: 'text-[#4338ca]',
+  },
+  {
+    number: '04',
+    title: 'Who said it?',
+    description: 'Choose a few favorite quotes to turn into a quick guessing game.',
+    surface: 'bg-[#fdf6e7]/95 border-[#f2e2bc]',
+    accent: 'text-[#92400e]',
+  },
+  {
+    number: '05',
+    title: 'Photos',
+    description: 'Add a cover photo and a closing photo to frame the gift.',
+    surface: 'bg-[#fdf0f3]/95 border-[#f4d4dd]',
+    accent: 'text-[#9f1239]',
+  },
+  {
+    number: '06',
+    title: 'Letter & publish',
+    description: 'Write your note, add an optional song or passcode, and publish to get a shareable link.',
+    surface: 'bg-[#eaf6f7]/95 border-[#c7e5e8]',
+    accent: 'text-[#0f766e]',
+  },
 ]
 
 export default function HomePage() {
-  const aurora = THEMES.aurora
+  const [heroFailed, setHeroFailed] = useState(false)
+
+  function scrollToGuide(e: React.MouseEvent<HTMLAnchorElement>) {
+    e.preventDefault()
+    const target = document.getElementById('how-it-works')
+    if (!target) return
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' })
+  }
 
   return (
-    <div className="flex min-h-[100dvh] flex-col bg-[#f5f7fb] bg-[radial-gradient(ellipse_75%_45%_at_50%_0%,rgba(30,64,175,0.10),transparent_70%)] text-slate-900">
-      {/* Minimal header */}
-      <header className="mx-auto flex h-16 w-full max-w-5xl items-center justify-between px-6 sm:px-8">
-        <Link to="/" className="inline-flex items-center gap-2.5 no-underline">
+    <div className="relative flex min-h-[100dvh] flex-col text-slate-900">
+      {/* Static full-viewport background (stays fixed while page scrolls) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[linear-gradient(160deg,#1a2f6e_0%,#121a2c_65%,#0d1424_100%)]"
+      >
+        {!heroFailed && (
           <img
-            src="/favicon.svg"
-            alt="KeepSake logo"
-            className="h-8 w-8 rounded-lg shadow-[0_6px_14px_-6px_rgba(30,64,175,0.55)]"
+            src={heroFriendsImg}
+            alt=""
+            referrerPolicy="no-referrer"
+            onError={() => setHeroFailed(true)}
+            className="h-full w-full object-cover object-[50%_28%]"
           />
-          <span className="text-[15px] font-semibold tracking-tight text-slate-900">KeepSake</span>
-        </Link>
+        )}
 
-        <Link
-          to="/admin"
-          className="rounded-full px-3.5 py-1.5 text-sm font-medium text-slate-600 no-underline transition-colors hover:bg-white hover:text-slate-900"
-        >
-          Sign in
-        </Link>
-      </header>
+        {/* Measured contrast scrims */}
+        <div className="absolute inset-0 bg-[#0d1424]/45" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_75%_65%_at_50%_48%,rgba(13,20,36,0.52)_0%,rgba(13,20,36,0.28)_55%,rgba(13,20,36,0.62)_100%)]" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0d1424]/65 via-transparent to-[#0d1424]/35" />
+      </div>
 
-      {/* Single calm viewport hero */}
-      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-center gap-12 px-6 py-10 sm:px-8 lg:flex-row lg:justify-between lg:gap-16">
-        <div className="max-w-md text-center lg:text-left">
-          <h1 className="text-[2.25rem] font-semibold leading-[1.1] tracking-[-0.03em] text-slate-900 sm:text-[2.85rem]">
-            Some conversations deserve to be kept.
-          </h1>
-          <p className="mt-4 text-base leading-relaxed text-slate-500">
-            Turn a year of WhatsApp chats into a private gift for someone you love.
-          </p>
-          <div className="mt-8 flex items-center justify-center lg:justify-start">
+      {/* Scrolling foreground content */}
+      <div className="relative z-10 flex min-h-[100dvh] flex-col">
+        {/* Hero viewport */}
+        <section className="flex min-h-[100dvh] flex-col text-white">
+          {/* Minimal top bar */}
+          <header className="mx-auto flex h-16 w-full max-w-5xl items-center justify-end px-6 sm:px-8">
             <Link
               to="/admin"
-              className="wv-btn-primary inline-flex h-12 items-center gap-2 rounded-full px-7 text-sm font-semibold no-underline"
+              className="rounded-full px-4 py-1.5 text-sm font-medium text-white/90 whitespace-nowrap shrink-0 no-underline backdrop-blur-xs transition-colors duration-150 hover:bg-white/15 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
             >
-              Open studio
-              <ArrowRight className="h-4 w-4" />
+              Sign in
             </Link>
-          </div>
-        </div>
+          </header>
 
-        {/* Quiet Aurora split-card preview */}
-        <div className="w-full max-w-[300px] flex-none">
-          <div
-            className="overflow-hidden rounded-[30px] border border-slate-200/70 shadow-[0_32px_72px_-24px_rgba(18,26,44,0.34)]"
-            style={{
-              background: `linear-gradient(180deg, ${aurora.bgTop} 0%, ${aurora.bgTop} 50%, ${aurora.bgBottom} 50%, ${aurora.bgBottom2} 100%)`,
-            }}
-          >
-            <div className="flex flex-col items-center px-6 pb-6 pt-7">
-              <div className="flex w-full items-center justify-between text-[11px] font-medium text-white/75">
-                <span>For Maya</span>
-                <span className="font-mono text-[10px]">2026</span>
-              </div>
+          {/* Centered brand & CTA */}
+          <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-center px-6 pb-20 pt-4 text-center sm:px-8">
+            <div className="inline-flex items-center gap-4 sm:gap-5">
+              <img
+                src="/favicon.svg"
+                alt="KeepSake logo"
+                className="h-16 w-16 rounded-[20px] shadow-[0_16px_38px_-10px_rgba(0,0,0,0.62)] sm:h-20 sm:w-20 sm:rounded-[24px]"
+              />
+              <span className="text-[2.6rem] font-semibold leading-none tracking-[-0.035em] text-white drop-shadow-[0_3px_18px_rgba(0,0,0,0.45)] sm:text-[3.5rem]">
+                KeepSake
+              </span>
+            </div>
 
-              <div
-                className="mt-5 w-full rounded-[22px] p-5 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.45)]"
-                style={{ backgroundColor: aurora.card, color: aurora.fg }}
+            <h1 className="mt-6 max-w-xl text-[1.75rem] font-semibold leading-[1.15] tracking-[-0.025em] text-white drop-shadow-[0_2px_16px_rgba(0,0,0,0.4)] sm:text-[2.35rem] [text-wrap:balance]">
+              Some conversations deserve to be kept.
+            </h1>
+
+            <p className="mt-3.5 max-w-md text-[15px] leading-relaxed text-white/85 drop-shadow-[0_1px_10px_rgba(0,0,0,0.35)] sm:text-base">
+              Turn a year of WhatsApp chats into a private gift for someone you love.
+            </p>
+
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-5 sm:gap-6">
+              <Link
+                to="/admin"
+                className="inline-flex h-12 items-center gap-2 rounded-full bg-white px-7 text-sm font-semibold text-slate-900 shadow-[0_16px_38px_-12px_rgba(0,0,0,0.5)] whitespace-nowrap shrink-0 no-underline transition-all duration-150 hover:-translate-y-0.5 hover:bg-white/95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0d1424]"
               >
-                <p className="font-mono text-[2rem] font-medium leading-none tracking-tight">18,426</p>
-                <p className="mt-1.5 text-xs" style={{ color: aurora.muted }}>
-                  messages together
-                </p>
+                Open studio
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
 
-                <div
-                  className="mt-5 h-2 w-full overflow-hidden rounded-full"
-                  style={{ backgroundColor: aurora.line }}
-                >
-                  <div
-                    className="h-full w-[52%] rounded-full"
-                    style={{ backgroundColor: aurora.accent }}
-                  />
-                </div>
+              <a
+                href="#how-it-works"
+                onClick={scrollToGuide}
+                className="inline-flex h-10 items-center gap-1 text-sm font-medium text-white/90 whitespace-nowrap shrink-0 no-underline transition-colors duration-150 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:rounded-md"
+              >
+                How it works
+                <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+              </a>
+            </div>
+          </main>
+        </section>
 
-                <div className="mt-5 grid grid-cols-10 gap-1">
-                  {PREVIEW_LEVELS.map((lvl, idx) => (
-                    <span
-                      key={idx}
-                      className="aspect-square rounded-[3px]"
-                      style={{ backgroundColor: aurora.levels[lvl] }}
-                    />
-                  ))}
-                </div>
-              </div>
-
-              <p className="mt-5 text-xs font-medium" style={{ color: aurora.ink }}>
-                Same time next year.
+        {/* Subtle 6-step guide cards directly over the same static photo */}
+        <section
+          id="how-it-works"
+          aria-labelledby="how-it-works-heading"
+          className="scroll-mt-6"
+        >
+          <div className="mx-auto w-full max-w-5xl px-6 py-16 sm:px-8 sm:py-20">
+            <div className="max-w-lg">
+              <h2
+                id="how-it-works-heading"
+                className="text-xl font-semibold tracking-tight text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.4)] sm:text-2xl"
+              >
+                How it works
+              </h2>
+              <p className="mt-2 text-sm leading-relaxed text-white/85 drop-shadow-[0_1px_10px_rgba(0,0,0,0.35)]">
+                Six short steps from a WhatsApp export to a private link you can share.
               </p>
             </div>
-          </div>
-        </div>
-      </main>
 
-      <footer className="py-6 text-center">
-        <p className="text-[11px] font-medium tracking-[0.08em] text-slate-400">
-          KeepSake · Private by link
-        </p>
-      </footer>
+            <ol className="mt-10 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
+              {STEPS.map((step) => (
+                <li
+                  key={step.number}
+                  className={`min-w-0 rounded-[22px] border p-6 shadow-[0_16px_38px_-18px_rgba(0,0,0,0.45)] backdrop-blur-xs transition-transform duration-200 hover:-translate-y-0.5 ${step.surface}`}
+                >
+                  <span className={`font-mono text-xs font-medium tabular-nums ${step.accent}`}>
+                    {step.number}
+                  </span>
+                  <h3 className="mt-3 text-[15px] font-semibold tracking-tight text-slate-900">
+                    {step.title}
+                  </h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
+                    {step.description}
+                  </p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        <footer className="border-t border-white/15 py-6 text-center">
+          <p className="text-[11px] font-medium tracking-[0.08em] text-white/75 drop-shadow-[0_1px_6px_rgba(0,0,0,0.35)]">
+            KeepSake · Private by link
+          </p>
+        </footer>
+      </div>
     </div>
   )
 }

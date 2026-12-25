@@ -43,6 +43,16 @@ before finishing its turn. Keep entries short, factual, and newest-first.
 
 ---
 
+## 2026-12-25 · AI Studio · static campus-friends background and enlarged KeepSake lockup on the landing page
+- `src/pages/HomePage.tsx`: generated a bright daylight hero photo inspired by the user's reference (`src/assets/images/keepsake_campus_friends_1798216433572.jpg`) and placed it in a `fixed inset-0` layer with measured contrast scrims so the entire page scrolls over one continuous static background. Enlarged and centered the **KeepSake** logo + wordmark, headline, **Open studio**, and **How it works** over the hero; removed the white frosted band behind **How it works** and the footer (white heading/subtitle/footer ink directly over the photo) and removed the bottom **Ready to start? Open studio** row.
+- Packaged this batch (`HomePage.tsx`, the generated hero image, and `AGENTS.md`) in `public/keepsake-homepage-guide.zip`.
+- No schema changes.
+
+## 2026-12-25 · AI Studio · added subtle 6-step guide cards below the fold on the landing page
+- `src/pages/HomePage.tsx`: kept the initial hero viewport untouched (`min-h-[calc(100dvh-4rem)]`), added a quiet **How it works** anchor link beside **Open studio** (respecting `prefers-reduced-motion`), and added a calm 6-step guide section (`#how-it-works`) mirroring the studio steps (`01` Chat import → `06` Letter & publish) as softly tinted, distinct-colored cards (`rounded-[22px]`, subtle hairline borders, high-contrast ink).
+- Packaged only this batch in a new archive `public/keepsake-homepage-guide.zip` (leaving `public/keepsake-public-updates.zip` untouched per user request).
+- No schema changes.
+
 ## 2026-12-25 · AI Studio · cleaned up Step 6 (Letter & publish)
 - `src/components/admin/PublishTab.tsx`: moved the share link card below the Publish toggle and **Save wrapped** button so it only appears once published (drafts show a quiet **Preview draft** link and note instead). Removed the **reroll** button and duplicate raw URL at the bottom, and tidied the photo, song, and passcode helper text with no backend changes.
 - Updated `public/keepsake-public-updates.zip` with all changed files relative to `Public`.
