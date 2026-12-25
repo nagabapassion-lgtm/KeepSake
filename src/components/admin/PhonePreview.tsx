@@ -5,7 +5,7 @@ import WrappedExperience, { type Stage } from '../viewer/WrappedExperience'
 const STAGES: Array<{ id: Stage; label: string }> = [
   { id: 'cover', label: 'cover' },
   { id: 'act1', label: 'wrapped' },
-  { id: 'act2', label: 'commits' },
+  { id: 'act2', label: 'calendar' },
   { id: 'act3', label: 'quiz' },
   { id: 'act4', label: 'letter' },
 ]

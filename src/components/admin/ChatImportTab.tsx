@@ -21,7 +21,6 @@ interface Props {
 export default function ChatImportTab({ recordId, onApplied, hasStats }: Props) {
   const [rawText, setRawText] = useState<string | null>(null)
   const [fileName, setFileName] = useState('')
-  const [dateFormat, setDateFormat] = useState<'auto' | 'dmY' | 'mdY'>('auto')
   const [year, setYear] = useState<number | 'all'>(2026)
   const [parsed, setParsed] = useState<ParsedChatResult | null>(null)
   const [meName, setMeName] = useState('')
@@ -53,7 +52,7 @@ export default function ChatImportTab({ recordId, onApplied, hasStats }: Props) 
     setBusy(true)
     setError('')
     try {
-      const options: ParseOptions = { dateFormat, year }
+      const options: ParseOptions = { dateFormat: 'auto', year }
       const result = parseWhatsAppChat(text, options)
       if (result.totalMessages === 0) {
         setError('No messages found — is this a WhatsApp text export?')
@@ -96,7 +95,7 @@ export default function ChatImportTab({ recordId, onApplied, hasStats }: Props) 
           const file = e.dataTransfer.files?.[0]
           if (file) void readFile(file)
         }}
-        className={'rounded-xl border-2 border-dashed border-slate-300 bg-white/60 px-6 py-10 text-center transition-colors ' + (dragging ? 'wv-dropzone-active' : '')}
+        className={'mx-auto max-w-sm rounded-xl border-2 border-dashed border-slate-300 bg-white/60 px-5 py-8 text-center transition-colors ' + (dragging ? 'wv-dropzone-active' : '')}
       >
         {rawText ? (
           <>
@@ -126,20 +125,8 @@ export default function ChatImportTab({ recordId, onApplied, hasStats }: Props) 
         />
       </div>
 
-      {/* parse options */}
-      <div className="grid grid-cols-2 gap-3">
-        <label className="block">
-          <span className="text-[10px] font-medium uppercase tracking-[0.15em] text-slate-400">date order</span>
-          <select
-            value={dateFormat}
-            onChange={(e) => setDateFormat(e.target.value as 'auto' | 'dmY' | 'mdY')}
-            className="wv-input mt-1 h-10 w-full px-3 text-sm text-slate-800"
-          >
-            <option value="auto">Auto-detect</option>
-            <option value="dmY">DD/MM/YYYY</option>
-            <option value="mdY">MM/DD/YYYY</option>
-          </select>
-        </label>
+      {/* year filter (date order is auto-detected) */}
+      <div>
         <label className="block">
           <span className="text-[10px] font-medium uppercase tracking-[0.15em] text-slate-400">year</span>
           <select

@@ -43,6 +43,34 @@ before finishing its turn. Keep entries short, factual, and newest-first.
 
 ---
 
+## 2026-12-25 · AI Studio · cleaned up Step 6 (Letter & publish)
+- `src/components/admin/PublishTab.tsx`: moved the share link card below the Publish toggle and **Save wrapped** button so it only appears once published (drafts show a quiet **Preview draft** link and note instead). Removed the **reroll** button and duplicate raw URL at the bottom, and tidied the photo, song, and passcode helper text with no backend changes.
+- Updated `public/keepsake-public-updates.zip` with all changed files relative to `Public`.
+- No schema changes.
+
+## 2026-12-25 · AI Studio · cleaned up and renamed Commit grid to Memory calendar
+- `src/components/admin/HeatmapAnnotatorTab.tsx`: simplified the tab by replacing the noisy auto-picks banner, `dec 31` lock box, and full 180-item auto-pick list with a compact one-line auto-messages toggle (`Clear` / `Restore`), renamed `top spike days` to `Busiest days`, added a close button and cleaner labels (`Title` / `Note` / `Add photo`) on the day editor, and displayed only owner-written memories in the list below. Fixed invalid `text-black-800` class.
+- Renamed user-facing `"Commit grid"` / `"the year in commits"` / `"commits"` labels to `"Memory calendar"` / `"calendar"` in `WrappedStudio.tsx`, `CommitHeatmap.tsx`, and `PhonePreview.tsx`.
+- Updated `public/keepsake-public-updates.zip` with all changed files relative to `Public`.
+- No schema changes.
+
+## 2026-12-25 · AI Studio · clarified act 1 record card label to longest streak
+- `src/components/viewer/WrappedDeck.tsx`, `src/components/admin/StatsTab.tsx`: updated the eyebrow and story-card toggle label from `"records"` / `"Records"` to `"longest streak"` / `"Longest streak"` so it is immediately clear what the card represents.
+- Updated `public/keepsake-public-updates.zip` with all changed files relative to `Public`.
+- No schema changes.
+
+## 2026-12-25 · AI Studio · made chat import dropzone compact & centered, and theme cards 2-per-row
+- `src/components/admin/ChatImportTab.tsx`: wrapped dropzone in `mx-auto max-w-sm` with compact padding (`py-8`) so it appears smaller and nicely centered.
+- `src/components/admin/StatsTab.tsx`: changed theme selection grid from 3-columns to `grid-cols-2` so exactly two themes fit in each row.
+- Updated `public/keepsake-public-updates.zip` with all changed files relative to `Public`.
+- No schema changes.
+
+## 2026-12-24 · AI Studio · improved mobile 6-step navigation and removed manual date order selector
+- `src/components/admin/WrappedStudio.tsx`: replaced the cramped horizontally scrolling step pills on mobile (`< lg`) with a tappable step picker dropdown (shows completed checkmarks and jumps directly to any step), a 6-segment progress bar, and a sticky bottom **Back / Next** (or **Save** on step 6) bar with safe-area padding. Desktop keeps the full wrapping step strip.
+- `src/components/admin/ChatImportTab.tsx`: removed the manual `date order` dropdown; parsing always uses `dateFormat: 'auto'` (and still displays the detected format in the summary), with a full-width `year` selector.
+- Updated `public/keepsake-public-updates.zip` with all changed files relative to `Public`.
+- No schema changes.
+
 ## 2026-12-24 · AI Studio · refined DashboardList heading, status label, and card top bar
 - `src/components/admin/DashboardList.tsx`: updated heading to `Your wrappeds` (subtitle count uses `published`), replaced the `Live`/`Draft` pill + dot with plain `Published`/`Draft` text, switched each card's top accent bar to a single solid color (`theme.bgTop`), and removed the theme dot/name from the card front.
 - No schema changes.
