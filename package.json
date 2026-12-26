@@ -8,10 +8,15 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test:parser": "node scripts/test-parser.mts"
+    "test:parser": "node scripts/test-parser.mts",
+    "test:autoseed": "node --import ./scripts/ts-resolve-register.mjs scripts/test-autoseed.mts",
+    "test:auth": "node scripts/test-auth-flow.mjs",
+    "test:middleware": "node scripts/test_middleware.mjs",
+    "test:zip": "node --import ./scripts/ts-resolve-register.mjs scripts/test-zip-import.mts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",
+    "fflate": "^0.8.4",
     "html-to-image": "^2.3.1",
     "lucide-react": "1.94.0",
     "react": "^19.3.1",

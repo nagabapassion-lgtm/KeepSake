@@ -300,7 +300,7 @@ const DECK_CARDS: CardDef[] = [
   },
   {
     id: 'records',
-    eyebrow: 'records',
+    eyebrow: 'longest streak',
     body: (p) => {
       const s = p.stats!
       return (

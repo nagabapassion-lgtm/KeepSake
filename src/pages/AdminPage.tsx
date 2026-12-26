@@ -5,6 +5,7 @@ import AdminLayout from '../components/admin/AdminLayout'
 import DashboardList from '../components/admin/DashboardList'
 import WrappedStudio from '../components/admin/WrappedStudio'
 import PasswordRecovery from '../components/admin/PasswordRecovery'
+import UsageDashboard from '../components/admin/UsageDashboard'
 
 export default function AdminPage() {
   const { authed, authLoading, recoveryMode } = useRepo()
@@ -27,6 +28,7 @@ export default function AdminPage() {
         <Route index element={<DashboardList />} />
         <Route path="new" element={<WrappedStudio />} />
         <Route path="edit/:id" element={<WrappedStudio />} />
+        <Route path="usage" element={<UsageDashboard />} />
         <Route path="*" element={<Navigate to="/admin" replace />} />
       </Routes>
     </AdminLayout>

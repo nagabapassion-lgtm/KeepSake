@@ -6,7 +6,7 @@ const CARDS: Array<{ id: string; label: string }> = [
   { id: 'intro', label: 'The year' },
   { id: 'initiators', label: 'Who starts it' },
   { id: 'hours', label: 'Peak hours' },
-  { id: 'records', label: 'Records' },
+  { id: 'records', label: 'Longest streak' },
   { id: 'hits', label: 'Greatest hits' },
 ]
 
@@ -44,7 +44,7 @@ export default function StatsTab({ payload, update }: Props) {
 
       <div>
         <p className="text-[10px] font-medium uppercase tracking-[0.15em] text-slate-400">theme</p>
-        <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-2 grid grid-cols-2 gap-2">
           {THEME_LIST.map((t) => (
             <button
               key={t.id}

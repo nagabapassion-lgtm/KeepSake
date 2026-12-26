@@ -34,21 +34,42 @@ create table if not exists public.replies (
 
 create index if not exists replies_wrapped_id_idx on public.replies (wrapped_id);
 
--- Raw chat sources uploaded by owners. NOT exposed through any public RPC —
--- row level security keeps them strictly owner-only. One row per wrapped
--- (unique wrapped_id): re-importing replaces the stored source.
-create table if not exists public.chat_uploads (
-  id         uuid primary key default gen_random_uuid(),
-  wrapped_id uuid not null unique,
-  owner_id   uuid not null references auth.users (id) on delete cascade,
-  filename   text not null default '',
-  content    text not null,
-  messages   integer not null default 0,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+-- NOTE: raw chat exports are NO LONGER stored in the database. Parsing happens
+-- entirely in the owner's browser and the raw text stays in that browser tab
+-- (sessionStorage). This re-run DROPS the old chat_uploads table and its data —
+-- wrappeds/replies/photos are untouched.
+drop table if exists public.chat_uploads;
+
+-- ----------------------------------------------------------------------------
+-- Site usage analytics (site owner only). The public RPCs below append
+-- anonymous 'unlock' / 'reply' events; get_usage_stats() hands the aggregate
+-- ONLY to accounts listed in site_admins — seeded below with the site owner's
+-- email, so re-running this file is all it takes.
+-- ----------------------------------------------------------------------------
+
+create table if not exists public.site_admins (
+  email     text primary key,
+  added_at  timestamptz not null default now()
 );
 
-create index if not exists chat_uploads_owner_idx on public.chat_uploads (owner_id);
+-- THE site owner (nagabapassion@gmail.com): the usage dashboard at
+-- /admin/usage unlocks for exactly this account. Idempotent — safe on
+-- every re-run. To add another admin later, insert their login email the
+-- same way.
+insert into public.site_admins (email) values ('nagabapassion@gmail.com')
+on conflict (email) do nothing;
+
+create table if not exists public.usage_events (
+  id         bigint generated always as identity primary key,
+  kind       text not null check (kind in ('unlock', 'reply')),
+  slug       text not null,
+  wrapped_id uuid,
+  owner_id   uuid,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists usage_events_wrapped_idx on public.usage_events (wrapped_id);
+create index if not exists usage_events_created_idx on public.usage_events (created_at);
 
 -- ----------------------------------------------------------------------------
 -- updated_at trigger
@@ -76,15 +97,18 @@ create trigger wrappeds_touch
 
 alter table public.wrappeds enable row level security;
 alter table public.replies enable row level security;
-alter table public.chat_uploads enable row level security;
+alter table public.site_admins enable row level security;
+alter table public.usage_events enable row level security;
 
 grant usage on schema public to anon, authenticated;
 grant select, insert, update, delete on table public.wrappeds to authenticated;
 grant select, delete on table public.replies to authenticated;
-grant select, insert, update, delete on table public.chat_uploads to authenticated;
 revoke all on table public.wrappeds from anon;
 revoke all on table public.replies from anon;
-revoke all on table public.chat_uploads from anon;
+-- analytics: no direct access for anyone (no policies either) — everything
+-- goes through the SECURITY DEFINER functions below
+revoke all on table public.site_admins from anon, authenticated;
+revoke all on table public.usage_events from anon, authenticated;
 
 drop policy if exists "owner_all_wrappeds" on public.wrappeds;
 create policy "owner_all_wrappeds"
@@ -117,14 +141,6 @@ create policy "owner_delete_replies"
       where w.id = replies.wrapped_id and w.owner_id = auth.uid()
     )
   );
-
-drop policy if exists "owner_all_chat_uploads" on public.chat_uploads;
-create policy "owner_all_chat_uploads"
-  on public.chat_uploads
-  for all
-  to authenticated
-  using (auth.uid() = owner_id)
-  with check (auth.uid() = owner_id);
 
 -- NOTE: no INSERT policy on replies — inserts happen exclusively through the
 -- SECURITY DEFINER RPC below, which validates slug + passcode first.
@@ -161,10 +177,11 @@ as $$
 $$;
 
 -- 2) unlock_wrapped: verify the passcode and hand over the full payload.
+--    (volatile: it appends a usage event, so it can't be marked stable)
 create or replace function public.unlock_wrapped(p_slug text, p_passcode text default null)
 returns jsonb
 language plpgsql
-stable
+volatile
 security definer
 set search_path = public
 as $$
@@ -192,6 +209,11 @@ begin
   if not v_ok then
     return jsonb_build_object('exists', true, 'requires_passcode', true, 'payload', null, 'wrong', true);
   end if;
+
+  -- anonymous usage event for the site owner's dashboard (slug only,
+  -- never the payload or the passcode)
+  insert into public.usage_events (kind, slug, wrapped_id, owner_id)
+  values ('unlock', lower(p_slug), w.id, w.owner_id);
 
   return jsonb_build_object('exists', true, 'requires_passcode', w.has_passcode, 'payload', w.payload, 'wrapped_id', w.id);
 end;
@@ -242,6 +264,9 @@ begin
   insert into public.replies (wrapped_id, message)
   values (w.id, trim(p_message));
 
+  insert into public.usage_events (kind, slug, wrapped_id, owner_id)
+  values ('reply', lower(p_slug), w.id, w.owner_id);
+
   return jsonb_build_object('ok', true);
 end;
 $$;
@@ -261,6 +286,61 @@ grant execute on function public.get_wrapped_meta(text) to anon, authenticated;
 grant execute on function public.unlock_wrapped(text, text) to anon, authenticated;
 grant execute on function public.submit_wrapped_reply(text, text, text) to anon, authenticated;
 grant execute on function public.hash_passcode(text) to authenticated;
+
+-- 5) get_usage_stats: the site owner's usage dashboard (/admin/usage).
+--    Gated on site_admins — everyone else gets {"allowed": false}.
+create or replace function public.get_usage_stats()
+returns jsonb
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select case
+    when exists (
+      select 1 from public.site_admins
+      where lower(email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+    ) then (
+      select jsonb_build_object(
+        'allowed', true,
+        'owners', (select count(distinct owner_id) from public.wrappeds),
+        'wrappeds', (select count(*) from public.wrappeds),
+        'published', (select count(*) from public.wrappeds where status = 'published'),
+        'unlocks', (select count(*) from public.usage_events where kind = 'unlock'),
+        'replies', (select count(*) from public.usage_events where kind = 'reply'),
+        'unlocks_7d', (
+          select count(*) from public.usage_events
+          where kind = 'unlock' and created_at > now() - interval '7 days'
+        ),
+        'rows', (
+          select coalesce(jsonb_agg(row_json order by row_json->'created_at' desc), '[]'::jsonb)
+          from (
+            select jsonb_build_object(
+              'slug', w.slug,
+              'friend_name', w.friend_name,
+              'owner_email', u.email,
+              'status', w.status,
+              'unlocks', (select count(*) from public.usage_events e where e.wrapped_id = w.id and e.kind = 'unlock'),
+              'replies', (select count(*) from public.usage_events e where e.wrapped_id = w.id and e.kind = 'reply'),
+              'created_at', w.created_at,
+              'last_opened', (select max(e.created_at) from public.usage_events e where e.wrapped_id = w.id)
+            ) as row_json
+            from public.wrappeds w
+            left join auth.users u on u.id = w.owner_id
+          ) t
+        )
+      )
+    )
+    else jsonb_build_object('allowed', false)
+  end;
+$$;
+
+grant execute on function public.get_usage_stats() to authenticated;
+
+-- The site owner (nagabapassion@gmail.com) is seeded with the schema — see
+-- the insert next to the site_admins table above; nothing to run manually.
+-- To grant the dashboard to another account later, insert their login email:
+--   insert into public.site_admins (email) values ('<their-login-email>');
 
 -- ----------------------------------------------------------------------------
 -- Storage bucket: wrapped-photos

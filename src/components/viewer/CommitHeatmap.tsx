@@ -62,7 +62,7 @@ export function HeatGrid({ dailyCounts, annotations = {}, onDayClick, compact }:
   const total = Object.entries(dailyCounts)
     .filter(([d]) => d.startsWith(String(YEAR)))
     .reduce((a, [, c]) => a + c, 0)
-  const activeDays = Object.entries(dailyCounts).filter(([d]) => d.startsWith(String(YEAR)) && d <= '2026-12-26').length
+  const activeDays = Object.entries(dailyCounts).filter(([d, c]) => d.startsWith(String(YEAR)) && c > 0).length
 
   return (
     <div className="w-full">
@@ -234,7 +234,7 @@ export default function CommitHeatmap({ payload, onContinue, onOpenDay }: {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-3 px-10 text-center">
         <p className="text-xs uppercase tracking-[0.25em] text-[var(--wv-muted)]">act 2</p>
-        <p className="text-lg text-[var(--wv-fg)]">The year in commits</p>
+        <p className="text-lg text-[var(--wv-fg)]">Memory calendar</p>
         <p className="text-sm text-[var(--wv-muted)]">Import a chat in the studio to shade this grid.</p>
       </div>
     )
@@ -247,7 +247,7 @@ export default function CommitHeatmap({ payload, onContinue, onOpenDay }: {
       {/* the whole act lives on one floating card over the split, like the deck */}
       <div className="wv-float-card wv-scroll max-h-full w-full max-w-[330px] overflow-y-auto rounded-[28px] px-6 py-7">
         <div className="mb-5 text-center">
-          <p className="text-[11px] font-medium uppercase tracking-[0.28em] text-[var(--wv-muted)]">act 2 · the year in commits</p>
+          <p className="text-[11px] font-medium uppercase tracking-[0.28em] text-[var(--wv-muted)]">act 2 · memory calendar</p>
           <h2 className="mt-2 text-[26px] font-semibold tracking-tight text-[var(--wv-fg)]">Every day we talked.</h2>
           <p className="mt-1 text-sm leading-relaxed text-[var(--wv-muted)]">
             Shaded by message count. Tap a day — the dotted ones hold a memory.

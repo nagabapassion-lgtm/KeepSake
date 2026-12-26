@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
-import { CheckCircle2, CloudUpload, FileText, LoaderCircle, Trash2, Upload } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { CheckCircle2, FileText, LoaderCircle, Upload } from 'lucide-react'
 import { parseWhatsAppChat, type ParseOptions } from '../../lib/chatParser'
-import { useRepo, type ChatUploadInfo } from '../../lib/repository'
+import { setChatSource } from '../../lib/chatSession'
+import { describeCleanup, extractChatFromZip } from '../../lib/zipChat'
 import type { ParsedChatResult } from '../../types/wrapped'
 import { fmtDate, fmtDateRange, fmtDuration, fmtNumber } from '../../lib/utils'
 
@@ -19,10 +20,8 @@ interface Props {
 }
 
 export default function ChatImportTab({ recordId, onApplied, hasStats }: Props) {
-  const { repo } = useRepo()
   const [rawText, setRawText] = useState<string | null>(null)
   const [fileName, setFileName] = useState('')
-  const [dateFormat, setDateFormat] = useState<'auto' | 'dmY' | 'mdY'>('auto')
   const [year, setYear] = useState<number | 'all'>(2026)
   const [parsed, setParsed] = useState<ParsedChatResult | null>(null)
   const [meName, setMeName] = useState('')
@@ -30,52 +29,44 @@ export default function ChatImportTab({ recordId, onApplied, hasStats }: Props) 
   const [busy, setBusy] = useState(false)
   const [dragging, setDragging] = useState(false)
   const [error, setError] = useState('')
-  const [stored, setStored] = useState<ChatUploadInfo | null>(null)
-  const [storing, setStoring] = useState(false)
-  const [storedDeleted, setStoredDeleted] = useState(false)
+  const [zipNote, setZipNote] = useState('')
   const fileRef = useRef<HTMLInputElement>(null)
-
-  // previously saved source for this wrapped, if any
-  useEffect(() => {
-    let cancelled = false
-    repo
-      .getChatUpload(recordId)
-      .then((info) => {
-        if (!cancelled && info) setStored(info)
-      })
-      .catch(() => undefined)
-    return () => {
-      cancelled = true
-    }
-  }, [repo, recordId])
 
   function loadText(text: string, name: string) {
     setRawText(text)
     setFileName(name)
     setParsed(null)
     setError('')
-    setStoredDeleted(false)
+    setChatSource(recordId, text)
   }
 
   async function readFile(file: File) {
+    setError('')
+    setZipNote('')
+    const isZip =
+      /\.zip$/i.test(file.name) || file.type === 'application/zip' || file.type === 'application/x-zip-compressed'
+    const isTxt = /\.txt$/i.test(file.name) || file.type === 'text/plain'
+    if (isZip) {
+      // the whole "attach media" zip, unpacked and cleaned right here in the tab:
+      // we keep only the chat .txt and drop the contacts, photos and other files.
+      try {
+        const chat = await extractChatFromZip(file)
+        loadText(chat.text, chat.keptName)
+        setZipNote(describeCleanup(file.name, chat))
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'Could not read that zip')
+      }
+      return
+    }
+    if (!isTxt) {
+      setError(`Drop a .txt export or a .zip — "${file.name}" is neither.`)
+      return
+    }
     try {
       const text = await file.text()
       loadText(text, file.name)
     } catch {
       setError('Could not read that file')
-    }
-  }
-  /** Store the raw source in the owner-only chat vault. */
-  async function storeSource(text: string, messages: number, name: string) {
-    setStoring(true)
-    try {
-      const info = await repo.saveChatUpload(recordId, name, text, messages)
-      setStored(info)
-      setStoredDeleted(false)
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not save the chat source to the vault')
-    } finally {
-      setStoring(false)
     }
   }
 
@@ -84,7 +75,7 @@ export default function ChatImportTab({ recordId, onApplied, hasStats }: Props) 
     setBusy(true)
     setError('')
     try {
-      const options: ParseOptions = { dateFormat, year }
+      const options: ParseOptions = { dateFormat: 'auto', year }
       const result = parseWhatsAppChat(text, options)
       if (result.totalMessages === 0) {
         setError('No messages found — is this a WhatsApp text export?')
@@ -95,8 +86,7 @@ export default function ChatImportTab({ recordId, onApplied, hasStats }: Props) 
       const [a, b] = result.topSenders
       setMeName(a ?? '')
       setFriendName(b ?? '')
-      // persist the raw source in the private vault (never the public payload)
-      void storeSource(text, result.totalMessages, fileName || 'chat.txt')
+      setChatSource(recordId, text)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Parse failed')
     } finally {
@@ -109,39 +99,11 @@ export default function ChatImportTab({ recordId, onApplied, hasStats }: Props) 
     onApplied({ parsed, meName, friendName, year })
   }
 
-  async function removeStored() {
-    try {
-      await repo.deleteChatUpload(recordId)
-      setStored(null)
-      setStoredDeleted(true)
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not remove the stored source')
-    }
-  }
-
   return (
     <div className="space-y-5">
-      
-
-      {/* stored source status */}
-      {stored ? (
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3">
-          <p className="flex min-w-0 items-center gap-2 font-sans text-[11px] text-emerald-700">
-            Delete Chat
-          </p>
-          <button onClick={removeStored} title="Remove the stored source" className="flex flex-none items-center gap-1 text-[10px] font-medium text-emerald-700 underline">
-            <Trash2 className="h-3 w-3" /> remove
-          </button>
-        </div>
-      ) : storing ? (
-        <div className="flex items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-[11px] font-medium text-blue-700">
-          <CloudUpload className="h-3.5 w-3.5 animate-pulse" /> saving chat source to the vault…
-        </div>
-      ) : storedDeleted ? (
-        <p className="rounded-xl border border-slate-200 bg-white/60 px-4 py-3 text-[11px] font-medium text-slate-500">
-          stored source removed — the wrapped itself is untouched
-        </p>
-      ) : null}
+      <p className="rounded-xl border border-slate-200 bg-white/70 px-4 py-3 text-[11px] font-medium text-slate-500">
+        Parsed and cleaned in your browser — the chat never leaves this tab. Zips are unpacked here too.
+      </p>
 
       {/* dropzone */}
       <div
@@ -156,13 +118,14 @@ export default function ChatImportTab({ recordId, onApplied, hasStats }: Props) 
           const file = e.dataTransfer.files?.[0]
           if (file) void readFile(file)
         }}
-        className={'rounded-xl border-2 border-dashed border-slate-300 bg-white/60 px-6 py-10 text-center transition-colors ' + (dragging ? 'wv-dropzone-active' : '')}
+        className={'mx-auto max-w-sm rounded-xl border-2 border-dashed border-slate-300 bg-white/60 px-5 py-8 text-center transition-colors ' + (dragging ? 'wv-dropzone-active' : '')}
       >
         {rawText ? (
           <>
             <FileText className="h-6 w-6 text-slate-400" />
             <p className="text-sm font-medium text-slate-700">{fileName}</p>
             <p className="font-mono text-[10px] text-slate-400">{fmtNumber(rawText.length)} chars · in memory, ready to parse</p>
+            {zipNote ? <p className="mt-1 font-mono text-[10px] leading-relaxed text-emerald-600">{zipNote}</p> : null}
             <button onClick={() => fileRef.current?.click()} className="mt-2 text-[11px] font-medium text-slate-500 underline">
               choose a different file
             </button>
@@ -171,7 +134,7 @@ export default function ChatImportTab({ recordId, onApplied, hasStats }: Props) 
           <>
             <Upload className="h-6 w-6 text-slate-300" />
             <p className="text-sm font-medium text-slate-600">Drop your WhatsApp export here</p>
-            <p className="text-[10px] font-medium text-slate-400">.txt · Android or iOS export</p>
+            <p className="text-[10px] font-medium text-slate-400">.txt or the whole .zip — contacts &amp; media cleaned out</p>
             <button onClick={() => fileRef.current?.click()} className="wv-btn-ghost mt-2 h-9 rounded-full px-4 text-xs font-medium">
               Browse files
             </button>
@@ -180,26 +143,14 @@ export default function ChatImportTab({ recordId, onApplied, hasStats }: Props) 
         <input
           ref={fileRef}
           type="file"
-          accept=".txt,text/plain"
+          accept=".txt,.zip"
           className="hidden"
           onChange={(e) => e.target.files?.[0] && readFile(e.target.files[0])}
         />
       </div>
 
-      {/* parse options */}
-      <div className="grid grid-cols-2 gap-3">
-        <label className="block">
-          <span className="text-[10px] font-medium uppercase tracking-[0.15em] text-slate-400">date order</span>
-          <select
-            value={dateFormat}
-            onChange={(e) => setDateFormat(e.target.value as 'auto' | 'dmY' | 'mdY')}
-            className="wv-input mt-1 h-10 w-full px-3 text-sm text-slate-800"
-          >
-            <option value="auto">Auto-detect</option>
-            <option value="dmY">DD/MM/YYYY</option>
-            <option value="mdY">MM/DD/YYYY</option>
-          </select>
-        </label>
+      {/* year filter (date order is auto-detected) */}
+      <div>
         <label className="block">
           <span className="text-[10px] font-medium uppercase tracking-[0.15em] text-slate-400">year</span>
           <select

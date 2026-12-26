@@ -1,10 +1,24 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { BarChart3, CalendarHeart, ChevronLeft, FileUp, ImageIcon, ListChecks, LoaderCircle, Save, Send } from 'lucide-react'
+import {
+  BarChart3,
+  CalendarHeart,
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  FileUp,
+  ImageIcon,
+  ListChecks,
+  LoaderCircle,
+  Save,
+  Send,
+} from 'lucide-react'
 import { useRepo } from '../../lib/repository'
 import { useToast } from '../shared/Toast'
 import { createEmptyPayload, mapParsedStats, seedDayAnnotations } from '../../lib/statsMap'
 import { restoreAutoHighlights } from '../../lib/autoSeed'
+import { getChatSource } from '../../lib/chatSession'
 import { generateSlug } from '../../lib/utils'
 import type { ParsedChatResult, WrappedPayload, WrappedRecord } from '../../types/wrapped'
 import ChatImportTab, { type AppliedParse } from './ChatImportTab'
@@ -17,14 +31,24 @@ import PhonePreview from './PhonePreview'
 
 type TabId = 'import' | 'stats' | 'grid' | 'quiz' | 'photos' | 'publish'
 
-const TABS: Array<{ id: TabId; label: string; icon: typeof FileUp; guidance: string }> = [
-  { id: 'import', label: 'Chat import', icon: FileUp, guidance: 'Start here: upload and parse your chat.' },
-  { id: 'stats', label: 'Wrapped stats', icon: BarChart3, guidance: 'Next: check names, theme, and story-card visibility.' },
-  { id: 'grid', label: 'Commit grid', icon: CalendarHeart, guidance: 'Add the day highlights you want to remember.' },
-  { id: 'quiz', label: 'Who said it?', icon: ListChecks, guidance: 'Choose the quote questions for your friend.' },
-  { id: 'photos', label: 'Photos', icon: ImageIcon, guidance: 'Add the photos that make the story yours.' },
-  { id: 'publish', label: 'Letter & publish', icon: Send, guidance: 'Finish with your letter, passcode, and publish settings.' },
+const TABS: Array<{ id: TabId; label: string; icon: typeof FileUp }> = [
+  { id: 'import', label: 'Chat import', icon: FileUp },
+  { id: 'stats', label: 'Wrapped stats', icon: BarChart3 },
+  { id: 'grid', label: 'Memory calendar', icon: CalendarHeart },
+  { id: 'quiz', label: 'Who said it?', icon: ListChecks },
+  { id: 'photos', label: 'Photos', icon: ImageIcon },
+  { id: 'publish', label: 'Letter & publish', icon: Send },
 ]
+
+/** One-line guidance per step — shown in the step banner above the tabs. */
+const STEP_GUIDE: Record<TabId, string> = {
+  import: 'Start here: drop the .txt or the whole .zip export, then parse.',
+  stats: 'The numbers become their story cards — tweak only what you want.',
+  grid: 'Tap a day to write the memories that matter.',
+  quiz: 'Pick the quotes for the who-said-it game.',
+  photos: 'Add the hero and closing photos.',
+  publish: 'Write the letter, set the link, then publish.',
+}
 
 function newRecord(): WrappedRecord {
   return {
@@ -38,6 +62,13 @@ function newRecord(): WrappedRecord {
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   }
+}
+
+/** PostgREST unique-violation detector (23505) — slugs are unique across ALL owners. */
+function isUniqueViolation(e: unknown): boolean {
+  const err = e as { code?: string; message?: string } | null
+  const msg = (err?.message ?? '').toLowerCase()
+  return err?.code === '23505' || msg.includes('duplicate key') || msg.includes('unique constraint') || msg.includes('wrappeds_slug_key')
 }
 
 export default function WrappedStudio() {
@@ -55,6 +86,7 @@ export default function WrappedStudio() {
   const [meName, setMeName] = useState('')
   const [friendName, setFriendName] = useState('')
   const [tab, setTab] = useState<TabId>('import')
+  const [stepMenuOpen, setStepMenuOpen] = useState(false)
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
   const healedRef = useRef<string | null>(null)
@@ -78,19 +110,23 @@ export default function WrappedStudio() {
         setSlugTouched(true)
         // self-heal: wrappeds saved before the auto-highlight feature (or with
         // auto picks cleared) get their automatic grid messages back — once per
-        // record, never blocking the load, save still stays in the owner's hands
+        // record, never blocking the load, save still stays in the owner's hands.
+        // The raw chat text is re-parsed from THIS browser tab only (nothing is
+        // stored in the database), so this works while the import is in the tab.
         if (found.payload.stats && !found.payload.annotations.some((a) => a.auto) && healedRef.current !== found.id) {
           healedRef.current = found.id
-          restoreAutoHighlights(repo, found.id, found.payload)
-            .then((merged) => {
-              if (!merged || cancelled) return
+          const source = getChatSource(found.id)
+          if (source) {
+            const merged = restoreAutoHighlights(source, found.payload)
+            if (merged && !cancelled) {
               const added = merged.length - found.payload.annotations.length
-              if (added <= 0) return
-              setRecord((rec) => (rec.id === found.id ? { ...rec, payload: { ...rec.payload, annotations: merged } } : rec))
-              setDirty(true)
-              toast(`${added} auto-picked day messages restored — press Save to keep them`)
-            })
-            .catch(() => undefined)
+              if (added > 0) {
+                setRecord((rec) => (rec.id === found.id ? { ...rec, payload: { ...rec.payload, annotations: merged } } : rec))
+                setDirty(true)
+                toast(`${added} auto-picked day messages restored — press Save to keep them`)
+              }
+            }
+          }
         }
       } catch (e) {
         if (!cancelled) {
@@ -168,14 +204,24 @@ export default function WrappedStudio() {
         updatedAt: new Date().toISOString(),
       }
       final.payload = { ...final.payload, generatedAt: new Date().toISOString() }
-      // client-side slug collision check
+      // client-side slug collision check (own records; cross-user collisions
+      // are caught by the DB's unique constraint below)
       if (!isNew) {
         const others = await repo.list()
         if (others.some((r) => r.slug === final.slug && r.id !== final.id)) {
           final.slug = generateSlug(final.payload.friendName)
         }
       }
-      await repo.save(final)
+      try {
+        await repo.save(final)
+      } catch (e) {
+        // multi-user: slugs are unique across ALL owners — someone else may
+        // hold this link. Re-roll and retry once instead of a raw DB error.
+        if (!isUniqueViolation(e)) throw e
+        final.slug = generateSlug(final.payload.friendName)
+        await repo.save(final)
+        toast(`The link was already taken — re-rolled to /w/${final.slug}`)
+      }
       setRecord(final)
       setDirty(false)
       if (passcodePlain) setPasscodePlain('')
@@ -198,8 +244,32 @@ export default function WrappedStudio() {
   }, [dirty])
 
   const previewRecord = useMemo<WrappedRecord>(() => ({ ...record, slug: record.slug || 'preview' }), [record])
-  const activeStep = TABS.findIndex((t) => t.id === tab)
-  const nextStep = TABS[activeStep + 1]
+  const stepIndex = TABS.findIndex((t) => t.id === tab)
+  const currentTab = TABS[stepIndex]
+  const prevTab = TABS[stepIndex - 1]
+  const nextTab = TABS[stepIndex + 1]
+
+  function goToTab(id: TabId) {
+    setTab(id)
+    setStepMenuOpen(false)
+    if (window.innerWidth < 1024) {
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    }
+  }
+
+  useEffect(() => {
+    if (!stepMenuOpen) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setStepMenuOpen(false)
+    }
+    const onClick = () => setStepMenuOpen(false)
+    window.addEventListener('keydown', onKey)
+    window.addEventListener('click', onClick)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('click', onClick)
+    }
+  }, [stepMenuOpen])
 
   if (loading) {
     return (
@@ -210,7 +280,7 @@ export default function WrappedStudio() {
   }
 
   return (
-    <div>
+    <div className="pb-24 lg:pb-0">
       {/* header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
@@ -238,45 +308,139 @@ export default function WrappedStudio() {
 
       {/* editor + live phone preview (preview stacks below on small screens) */}
       <div className="mt-6 grid items-start gap-8 lg:grid-cols-[1fr_400px]">
-        {/* left: tabs */}
+        {/* left: step navigation + active step panel */}
         <div className="min-w-0">
-          <div className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-blue-100  px-4 py-3">
-            <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-blue-600">
-                Step {activeStep + 1} of {TABS.length}
-              </p>
-              <p className="mt-1 text-xs font-medium text-slate-700">{TABS[activeStep].guidance}</p>
-            </div>
-            {nextStep ? (
+          {/* Mobile step picker + segmented progress bar (replaces horizontal scroll) */}
+          <div className="lg:hidden">
+            <div className="relative">
               <button
-                onClick={() => setTab(nextStep.id)}
-                className="wv-btn-ghost flex-none rounded-full px-3 py-2 text-[10px] font-semibold text-blue-700"
+                type="button"
+                aria-expanded={stepMenuOpen}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  setStepMenuOpen((v) => !v)
+                }}
+                className="flex w-full items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white px-4 py-3 text-left shadow-[0_6px_20px_-14px_rgba(15,23,42,0.18)]"
               >
-                Next: {nextStep.label}
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-[#1E40AF] text-xs font-semibold text-white">
+                    {stepIndex + 1}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-medium text-slate-400">
+                      Step {stepIndex + 1} of {TABS.length}
+                    </p>
+                    <p className="truncate text-sm font-semibold text-slate-900">{currentTab.label}</p>
+                  </div>
+                </div>
+                <span className="flex flex-none items-center gap-1 text-xs font-medium text-slate-500">
+                  Steps
+                  <ChevronDown className={'h-4 w-4 transition-transform ' + (stepMenuOpen ? 'rotate-180' : '')} />
+                </span>
               </button>
-            ) : null}
-          </div>
 
-          <div className="wv-scroll flex gap-1.5 overflow-x-auto pb-1">
-            {TABS.map((t, i) => {
-              const Icon = t.icon
-              return (
+              {stepMenuOpen ? (
+                <div
+                  onClick={(e) => e.stopPropagation()}
+                  className="absolute inset-x-0 top-[calc(100%+8px)] z-30 rounded-2xl border border-slate-200/90 bg-white p-1.5 shadow-[0_18px_40px_-12px_rgba(15,23,42,0.22)]"
+                >
+                  {TABS.map((t, i) => {
+                    const Icon = t.icon
+                    const active = t.id === tab
+                    const done = i < stepIndex
+                    return (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => goToTab(t.id)}
+                        className={
+                          'flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition-colors ' +
+                          (active ? 'bg-blue-50 text-[#1E40AF]' : 'text-slate-700 hover:bg-slate-50')
+                        }
+                      >
+                        <span className="flex items-center gap-3">
+                          <span
+                            className={
+                              'flex h-6 w-6 flex-none items-center justify-center rounded-full text-[11px] font-semibold ' +
+                              (active
+                                ? 'bg-[#1E40AF] text-white'
+                                : done
+                                  ? 'bg-emerald-50 text-emerald-600'
+                                  : 'bg-slate-100 text-slate-500')
+                            }
+                          >
+                            {done ? <Check className="h-3.5 w-3.5" /> : i + 1}
+                          </span>
+                          <Icon className="h-4 w-4 opacity-75" />
+                          <span className="text-sm font-medium">{t.label}</span>
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+              ) : null}
+            </div>
+
+            {/* 6-segment progress indicator */}
+            <div className="mt-3 grid grid-cols-6 gap-1.5" aria-hidden="true">
+              {TABS.map((t, i) => (
                 <button
                   key={t.id}
-                  onClick={() => setTab(t.id)}
+                  type="button"
+                  tabIndex={-1}
+                  onClick={() => goToTab(t.id)}
                   className={
-                    'flex h-9 flex-none items-center gap-2 rounded-full px-4 text-xs font-medium transition-colors ' +
-                    (tab === t.id
-                      ? 'bg-[linear-gradient(135deg,#2563eb,#1d4ed8)] text-white shadow-[0_8px_18px_-10px_rgba(29,78,216,0.8)]'
-                      : 'wv-btn-ghost text-slate-500')
+                    'h-1.5 rounded-full transition-colors ' +
+                    (i <= stepIndex ? 'bg-[#1E40AF]' : 'bg-slate-200')
                   }
+                />
+              ))}
+            </div>
+            <p className="mt-2.5 text-xs text-slate-500">{STEP_GUIDE[tab]}</p>
+          </div>
+
+          {/* Desktop step strip */}
+          <div className="hidden lg:block">
+            <div className="flex items-center gap-3">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+                Step {stepIndex + 1} of {TABS.length}
+              </p>
+              <p className="min-w-0 flex-1 text-xs font-medium text-slate-600">{STEP_GUIDE[tab]}</p>
+              {nextTab ? (
+                <button
+                  type="button"
+                  onClick={() => goToTab(nextTab.id)}
+                  className="inline-flex h-7 flex-none items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-3 text-[11px] font-semibold text-blue-700 hover:bg-blue-100"
                 >
-                  <span className="font-mono text-[9px] opacity-60">{i + 1}</span>
-                  <Icon className="h-3.5 w-3.5" />
-                  {t.label}
+                  Next: {nextTab.label}
+                  <ChevronRight className="h-3.5 w-3.5" />
                 </button>
-              )
-            })}
+              ) : null}
+            </div>
+
+            <div className="mt-2.5 flex flex-wrap gap-1.5">
+              {TABS.map((t, i) => {
+                const Icon = t.icon
+                const active = tab === t.id
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => goToTab(t.id)}
+                    className={
+                      'flex h-9 flex-none items-center gap-2 rounded-full px-4 text-xs font-medium transition-colors ' +
+                      (active
+                        ? 'bg-[linear-gradient(135deg,#2563eb,#1d4ed8)] text-white shadow-[0_8px_18px_-10px_rgba(29,78,216,0.8)]'
+                        : 'wv-btn-ghost text-slate-500')
+                    }
+                  >
+                    <span className="font-mono text-[10px] opacity-60">{i + 1}</span>
+                    <Icon className="h-3.5 w-3.5" />
+                    {t.label}
+                  </button>
+                )
+              })}
+            </div>
           </div>
 
           <div className="mt-4">
@@ -312,6 +476,49 @@ export default function WrappedStudio() {
 
         {/* right: live phone preview — always rendered, sticky on large screens */}
         <PhonePreview record={previewRecord} />
+      </div>
+
+      {/* Mobile sticky Back / Next bar (thumb-friendly, no scrolling back to top) */}
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/80 bg-white/90 px-4 py-3 backdrop-blur-xl lg:hidden pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <div className="mx-auto flex max-w-lg items-center justify-between gap-3">
+          {prevTab ? (
+            <button
+              type="button"
+              onClick={() => goToTab(prevTab.id)}
+              className="wv-btn-ghost inline-flex h-10 items-center gap-1 rounded-full px-4 text-xs font-medium text-slate-700"
+            >
+              <ChevronLeft className="h-4 w-4" />
+              Back
+            </button>
+          ) : (
+            <span className="h-10 w-16" aria-hidden="true" />
+          )}
+
+          <span className="text-[11px] font-medium text-slate-400">
+            {stepIndex + 1} / {TABS.length}
+          </span>
+
+          {nextTab ? (
+            <button
+              type="button"
+              onClick={() => goToTab(nextTab.id)}
+              className="wv-btn-primary inline-flex h-10 items-center gap-1 rounded-full px-5 text-xs font-semibold"
+            >
+              Next
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={save}
+              disabled={saving}
+              className="wv-btn-primary inline-flex h-10 items-center gap-1.5 rounded-full px-5 text-xs font-semibold disabled:opacity-50"
+            >
+              {saving ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
+              Save
+            </button>
+          )}
+        </div>
       </div>
     </div>
   )

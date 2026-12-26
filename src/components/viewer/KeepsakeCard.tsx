@@ -126,7 +126,7 @@ export default function KeepsakeCard({ payload, theme }: { payload: WrappedPaylo
       <div className="mt-4 flex flex-col gap-3">
         {youPhoto && ownerPhoto ? null : friendPhoto ? (
           <div className="flex items-center justify-between rounded-xl border border-[var(--wv-ink-dim)] px-4 py-2.5">
-            
+            <span className="text-[10px] font-medium text-[var(--wv-ink-soft)]">your photo stays in this browser</span>
             <button onClick={() => setFriendPhoto(null)} className="flex items-center gap-1 text-[10px] font-medium text-[var(--wv-ink)]">
               <X className="h-3 w-3" /> remove
             </button>

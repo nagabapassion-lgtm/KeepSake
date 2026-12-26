@@ -1,8 +1,9 @@
 // ---------------------------------------------------------------------------
 // Mock Supabase — dev-only E2E harness.
 // Mirrors the REAL wire format of supabase/schema.sql (snake_case keys!) so
-// the friend journey (/w/:slug -> gate -> passcode -> payload) can be verified
-// without a live project. NOT part of the app; never used in production.
+// the friend journey (/w/:slug -> gate -> passcode -> payload) AND the studio
+// auth journey (sign up / sign in / session) can be verified without a live
+// project. NOT part of the app; never used in production.
 //
 //   node scripts/mock-supabase-server.mjs   (listens on :54321)
 //
@@ -13,10 +14,15 @@
 // Fixtures:
 //   /w/maya-test  — published, passcode "spring2026", PORCELAIN (light theme)
 //   /w/no-lock    — published, no passcode, AURORA
+//   studio auth   — sign up ANY new email (password 6+); an email containing
+//                   "+confirm" signs up WITHOUT a session to exercise the
+//                   "check your inbox" flow; seeded sign-in (the SITE ADMIN,
+//                   mirrors the site_admins seed in supabase/schema.sql):
+//                   nagabapassion@gmail.com / spring2026
 // ---------------------------------------------------------------------------
 import http from 'node:http'
-
-const PORT = 54321
+import { randomUUID } from 'node:crypto'
+const PORT = Number(process.env.MOCK_PORT) || 54321
 const PASSCODE = 'spring2026'
 
 // --- a small realistic payload ---------------------------------------------
@@ -36,6 +42,7 @@ function buildDailyCounts() {
 }
 
 function payloadFor(friendName, theme, heroUrl) {
+  const counts = buildDailyCounts()
   return {
     version: 1,
     generatedAt: '2026-12-20T10:00:00Z',
@@ -46,6 +53,7 @@ function payloadFor(friendName, theme, heroUrl) {
     stats: {
       year: 2026,
       totalMessages: 18426,
+      activeDays: Object.keys(counts).length,
       meCount: 9210,
       friendCount: 9216,
       mePercent: 49.9,
@@ -60,7 +68,7 @@ function payloadFor(friendName, theme, heroUrl) {
       busiestDay: '2026-09-14',
       busiestDayCount: 214,
       topSpikeDays: [{ date: '2026-09-14', count: 214 }],
-      dailyCounts: buildDailyCounts(),
+      dailyCounts: counts,
       hourlyCounts: [4, 2, 1, 0, 0, 3, 18, 42, 61, 55, 48, 52, 61, 58, 49, 44, 52, 66, 74, 88, 96, 71, 38, 12],
       peakHour: 20,
       lateNightPercent: 7,
@@ -106,23 +114,86 @@ const DB = {
   },
 }
 
+// usage events, as appended by the real unlock/reply RPCs (slug only)
+const usageEvents = []
+// wrappeds rows saved through the studio (REST upsert emulation)
+const wrappedRows = new Map()
+function logUsage(kind, slug) {
+  usageEvents.push({ kind, slug, at: new Date().toISOString() })
+}
+// pre-seeded history so the usage dashboard has something to show
+;[0, 1, 2, 3, 4, 5, 6].forEach((d) => logUsage('unlock', 'maya-test'))
+;[0, 1, 2].forEach(() => logUsage('reply', 'maya-test'))
+;[0, 1].forEach(() => logUsage('unlock', 'no-lock'))
+// backdate them so "last opened" and the 7-day window look real
+const cutoff = Date.now() - 6 * 86400000
+usageEvents.forEach((e, i) => {
+  e.at = new Date(cutoff + (i * 86400000) / 2).toISOString()
+})
+
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS',
+  // everything supabase-js actually sends: auth (apikey/Authorization),
+  // postgrest (Accept, accept-profile, content-profile, Prefer, x-retry-count),
+  // storage + realtime leftovers — reject nothing or the studio breaks
+  'Access-Control-Allow-Headers':
+    'Content-Type, Accept, apikey, Authorization, X-Client-Info, Prefer, accept-profile, content-profile, content-mode, x-supabase-api-version, schema, x-retry-count',
+}
+
 function json(res, status, body) {
-  res.writeHead(status, {
-    'Content-Type': 'application/json',
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, apikey, apikey, Authorization, X-Client-Info, Prefer, Accept, content-profile, content-mode, x-supabase-api-version, schema' ,
-  })
+  res.writeHead(status, { 'Content-Type': 'application/json', ...CORS })
   res.end(JSON.stringify(body))
+}
+
+// --- studio auth harness (in-memory GoTrue emulation) ------------------------
+// Sign up any new email; sign in with the seeded SITE ADMIN:
+// nagabapassion@gmail.com / spring2026. Mirrors supabase/schema.sql, where
+// get_usage_stats() is gated on the site_admins seed (nagabapassion@gmail.com).
+const users = new Map() // email -> { id, email, password }
+const accessTokens = new Map() // access_token -> email
+const refreshTokens = new Map() // refresh_token -> email
+const SITE_ADMINS = new Set(['nagabapassion@gmail.com'])
+
+// seeded owner (= the site admin) so the studio door works out of the box
+users.set('nagabapassion@gmail.com', { id: randomUUID(), email: 'nagabapassion@gmail.com', password: 'spring2026' })
+
+function userObject(user) {
+  return {
+    id: user.id,
+    aud: 'authenticated',
+    role: 'authenticated',
+    email: user.email,
+    email_confirmed_at: new Date().toISOString(),
+    phone: '',
+    confirmed_at: new Date().toISOString(),
+    last_sign_in_at: new Date().toISOString(),
+    app_metadata: { provider: 'email', providers: ['email'] },
+    user_metadata: {},
+    identities: [],
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  }
+}
+
+function sessionFor(user) {
+  const access = 'mock-access-' + randomUUID()
+  const refresh = 'mock-refresh-' + randomUUID()
+  accessTokens.set(access, user.email)
+  refreshTokens.set(refresh, user.email)
+  return {
+    access_token: access,
+    token_type: 'bearer',
+    expires_in: 3600,
+    expires_at: Math.floor(Date.now() / 1000) + 3600,
+    refresh_token: refresh,
+    user: userObject(user),
+  }
 }
 
 const server = http.createServer((req, res) => {
   if (req.method === 'OPTIONS') {
-    res.writeHead(204, {
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type, apikey, apikey, Authorization, X-Client-Info, Prefer, Accept, content-profile, content-mode, x-supabase-api-version, schema' ,
-    })
+    res.writeHead(204, CORS)
     return res.end()
   }
 
@@ -138,9 +209,70 @@ const server = http.createServer((req, res) => {
     return res.end(HERO_SVG)
   }
 
-  // auth: always "no session" for this harness
+  // auth: in-memory GoTrue emulation (multi-user harness)
   if (url.pathname.startsWith('/auth/v1/')) {
-    return json(res, 200, {})
+    let raw = ''
+    req.on('data', (c) => (raw += c))
+    req.on('end', () => {
+      const body = raw ? JSON.parse(raw) : {}
+      const bearer = (req.headers.authorization ?? '').replace(/^Bearer\s+/i, '')
+
+      // POST /auth/v1/signup — create a user. Emails containing "+confirm"
+      // return WITHOUT a session (email-confirmation mode); everything else
+      // signs straight in.
+      if (req.method === 'POST' && url.pathname === '/auth/v1/signup') {
+        const email = String(body.email ?? '').trim().toLowerCase()
+        const password = String(body.password ?? '')
+        if (!email || password.length < 6) {
+          return json(res, 400, { msg: 'Signup requires an email and a 6+ character password' })
+        }
+        if (users.has(email)) return json(res, 422, { msg: 'User already registered' })
+        const user = { id: randomUUID(), email, password }
+        users.set(email, user)
+        if (email.includes('+confirm')) return json(res, 200, { user: userObject(user) })
+        return json(res, 200, sessionFor(user))
+      }
+
+      // POST /auth/v1/token?grant_type=password | refresh_token
+      if (req.method === 'POST' && url.pathname === '/auth/v1/token') {
+        const grant = url.searchParams.get('grant_type')
+        if (grant === 'password') {
+          const email = String(body.email ?? '').trim().toLowerCase()
+          const user = users.get(email)
+          if (!user || user.password !== body.password) {
+            return json(res, 400, { msg: 'Invalid login credentials' })
+          }
+          return json(res, 200, sessionFor(user))
+        }
+        if (grant === 'refresh_token') {
+          const email = refreshTokens.get(String(body.refresh_token ?? ''))
+          if (!email) return json(res, 400, { msg: 'Invalid Refresh Token' })
+          return json(res, 200, sessionFor(users.get(email)))
+        }
+        return json(res, 400, { msg: 'unsupported grant_type' })
+      }
+
+      // GET /auth/v1/user — resolve the bearer token
+      if (req.method === 'GET' && url.pathname === '/auth/v1/user') {
+        const email = accessTokens.get(bearer)
+        if (!email) return json(res, 401, { msg: 'invalid claim: missing sub claim' })
+        return json(res, 200, userObject(users.get(email)))
+      }
+
+      // POST /auth/v1/logout — revoke the presented token
+      if (req.method === 'POST' && url.pathname === '/auth/v1/logout') {
+        const email = accessTokens.get(bearer)
+        if (email) {
+          accessTokens.delete(bearer)
+          for (const [token, owner] of refreshTokens) if (owner === email) refreshTokens.delete(token)
+        }
+        res.writeHead(204, CORS)
+        return res.end()
+      }
+
+      return json(res, 404, { msg: 'not found' })
+    })
+    return
   }
 
   // RPCs — respond EXACTLY like the SQL functions (snake_case keys)
@@ -151,6 +283,8 @@ const server = http.createServer((req, res) => {
       const body = raw ? JSON.parse(raw) : {}
       const fn = url.pathname.split('/').pop()
       const rec = DB[(body.p_slug ?? '').toLowerCase()]
+      // caller identity — the stand-in for auth.jwt() ->> 'email' in the real RPCs
+      const callerEmail = accessTokens.get((req.headers.authorization ?? '').replace(/^Bearer\s+/i, '')) ?? null
 
       if (fn === 'get_wrapped_meta') {
         if (!rec) return json(res, 200, { exists: false })
@@ -171,11 +305,58 @@ const server = http.createServer((req, res) => {
           if (body.p_passcode !== rec.passcode)
             return json(res, 200, { exists: true, requires_passcode: true, payload: null, wrong: true })
         }
+        logUsage('unlock', (body.p_slug ?? '').toLowerCase())
         return json(res, 200, { exists: true, requires_passcode: !!rec.passcode, payload: rec.payload, wrapped_id: 'w-' + rec.friendName })
       }
 
       if (fn === 'submit_wrapped_reply') {
-        return json(res, 200, { ok: !!(rec && body.p_message) })
+        const ok = !!(rec && body.p_message)
+        if (ok) logUsage('reply', (body.p_slug ?? '').toLowerCase())
+        return json(res, 200, { ok })
+      }
+
+      if (fn === 'get_usage_stats') {
+        // gated on site_admins, exactly like get_usage_stats() in schema.sql:
+        // only the seeded site admin gets the aggregate, everyone else
+        // (other owners included) sees the "only for the site owner" note.
+        if (!callerEmail || !SITE_ADMINS.has(callerEmail.toLowerCase())) {
+          return json(res, 200, { allowed: false })
+        }
+        const slugOf = (e) => e.slug
+        const unlocks = usageEvents.filter((e) => e.kind === 'unlock')
+        const replies = usageEvents.filter((e) => e.kind === 'reply')
+        const week = unlocks.filter((e) => Date.now() - new Date(e.at).getTime() < 7 * 86400000)
+        const rows = Object.entries(DB).map(([slug, r]) => ({
+          slug,
+          friend_name: r.friendName,
+          owner_email: 'nagabapassion@gmail.com',
+          status: 'published',
+          unlocks: unlocks.filter((e) => slugOf(e) === slug).length,
+          replies: replies.filter((e) => slugOf(e) === slug).length,
+          created_at: '2026-12-01T10:00:00Z',
+          last_opened: [...unlocks].reverse().find((e) => slugOf(e) === slug)?.at ?? null,
+        }))
+        // a second owner's draft — the dashboard is site-wide
+        rows.push({
+          slug: 'quiet-one',
+          friend_name: 'Jo',
+          owner_email: 'jo@vault.test',
+          status: 'draft',
+          unlocks: 0,
+          replies: 0,
+          created_at: '2026-12-10T10:00:00Z',
+          last_opened: null,
+        })
+        return json(res, 200, {
+          allowed: true,
+          owners: 2,
+          wrappeds: rows.length,
+          published: rows.filter((r) => r.status === 'published').length,
+          unlocks: unlocks.length,
+          replies: replies.length,
+          unlocks_7d: week.length,
+          rows,
+        })
       }
 
       if (fn === 'hash_passcode') {
@@ -187,12 +368,60 @@ const server = http.createServer((req, res) => {
     return
   }
 
-  // REST tables (owner list etc.) — empty for this harness
+  // REST tables — wrappeds are stored in memory (owner-scoped by the bearer
+  // token, mirroring RLS) so the full studio save → dashboard → edit loop
+  // can be E2E-tested against the harness
   if (url.pathname.startsWith('/rest/v1/')) {
+    const bearer = (req.headers.authorization ?? '').replace(/^Bearer\s+/i, '')
+    const email = accessTokens.get(bearer)
+    const user = email ? users.get(email) : null
+    const table = url.pathname.replace('/rest/v1/', '').split('?')[0]
+
+    // POST — upsert (wrappeds insert/update from the studio's save)
+    if (req.method === 'POST') {
+      let raw = ''
+      req.on('data', (c) => (raw += c))
+      req.on('end', () => {
+        if (table !== 'wrappeds' || !user) return json(res, 200, [])
+        const body = raw ? JSON.parse(raw) : {}
+        const rows = Array.isArray(body) ? body : [body]
+        for (const r of rows) {
+          wrappedRows.set(r.id ?? randomUUID(), {
+            owner_id: user.id,
+            owner_email: user.email,
+            ...r,
+            created_at: r.created_at ?? new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          })
+        }
+        return json(res, 201, [])
+      })
+      return
+    }
+
+    // GET — owner-scoped list (simple RLS emulation)
+    if (req.method === 'GET') {
+      if (table === 'wrappeds' && user) {
+        const list = [...wrappedRows.values()].filter((r) => r.owner_id === user.id)
+        list.sort((a, b) => (a.updated_at < b.updated_at ? 1 : -1))
+        return json(res, 200, list)
+      }
+      return json(res, 200, [])
+    }
+
+    // DELETE — remove a wrapped
+    if (req.method === 'DELETE') {
+      if (table === 'wrappeds') {
+        const id = url.searchParams.get('id')
+        if (id) wrappedRows.delete(id.replace(/[^0-9a-f-]/gi, ''))
+      }
+      return json(res, 204, {})
+    }
+
     return json(res, 200, [])
   }
 
   json(res, 404, { message: 'not found' })
 })
 
-server.listen(PORT, () => console.log(`mock supabase on http://localhost:${PORT} — slugs: ${Object.keys(DB).join(', ')} (passcode "${PASSCODE}")`))
+server.listen(PORT, () => console.log(`mock supabase on http://localhost:${PORT} — slugs: ${Object.keys(DB).join(', ')} (passcode "${PASSCODE}") — studio: nagabapassion@gmail.com / spring2026 (site admin)`))
