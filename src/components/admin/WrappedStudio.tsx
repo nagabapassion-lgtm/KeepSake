@@ -42,7 +42,7 @@ const TABS: Array<{ id: TabId; label: string; icon: typeof FileUp }> = [
 
 /** One-line guidance per step — shown in the step banner above the tabs. */
 const STEP_GUIDE: Record<TabId, string> = {
-  import: 'Start here: drop the .txt or the whole .zip export, then parse.',
+  import: '',
   stats: 'The numbers become their story cards — tweak only what you want.',
   grid: 'Tap a day to write the memories that matter.',
   quiz: 'Pick the quotes for the who-said-it game.',
@@ -396,7 +396,7 @@ export default function WrappedStudio() {
                 />
               ))}
             </div>
-            <p className="mt-2.5 text-xs text-slate-500">{STEP_GUIDE[tab]}</p>
+            {STEP_GUIDE[tab] ? <p className="mt-2.5 text-xs text-slate-500">{STEP_GUIDE[tab]}</p> : null}
           </div>
 
           {/* Desktop step strip */}
@@ -405,7 +405,7 @@ export default function WrappedStudio() {
               <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
                 Step {stepIndex + 1} of {TABS.length}
               </p>
-              <p className="min-w-0 flex-1 text-xs font-medium text-slate-600">{STEP_GUIDE[tab]}</p>
+              {STEP_GUIDE[tab] ? <p className="min-w-0 flex-1 text-xs font-medium text-slate-600">{STEP_GUIDE[tab]}</p> : <span className="min-w-0 flex-1" />}
               {nextTab ? (
                 <button
                   type="button"
