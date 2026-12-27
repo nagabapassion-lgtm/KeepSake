@@ -37,7 +37,7 @@ const TABS: Array<{ id: TabId; label: string; icon: typeof FileUp }> = [
   { id: 'grid', label: 'Memory calendar', icon: CalendarHeart },
   { id: 'quiz', label: 'Who said it?', icon: ListChecks },
   { id: 'photos', label: 'Photos', icon: ImageIcon },
-  { id: 'publish', label: 'Letter & publish', icon: Send },
+  { id: 'publish', label: 'Letter & share', icon: Send },
 ]
 
 /** One-line guidance per step — shown in the step banner above the tabs. */
@@ -46,8 +46,8 @@ const STEP_GUIDE: Record<TabId, string> = {
   stats: 'The numbers become their story cards — tweak only what you want.',
   grid: 'Tap a day to write the memories that matter.',
   quiz: 'Pick the quotes for the who-said-it game.',
-  photos: 'Add the hero and closing photos.',
-  publish: 'Write the letter, set the link, then publish.',
+  photos: 'Add a photo of you both and a photo of your friend.',
+  publish: 'Write the letter, lock it if you want, then share the link.',
 }
 
 function newRecord(): WrappedRecord {
@@ -144,7 +144,11 @@ export default function WrappedStudio() {
   }, [id, isNew, repo, toast, navigate])
 
   const updatePayload = useCallback((patch: Partial<WrappedPayload>) => {
-    setRecord((rec) => ({ ...rec, payload: { ...rec.payload, ...patch } }))
+    setRecord((rec) => ({
+      ...rec,
+      ...(patch.friendName !== undefined ? { friendName: patch.friendName } : {}),
+      payload: { ...rec.payload, ...patch },
+    }))
     setDirty(true)
   }, [])
 
@@ -292,7 +296,7 @@ export default function WrappedStudio() {
               {record.payload.friendName || 'New wrapped'}
             </h1>
             <p className="font-mono text-[10px] text-slate-400">
-              {dirty ? 'unsaved changes' : 'saved'} · {record.status}
+              {dirty ? 'unsaved changes' : 'saved'} · {record.status === 'published' ? 'shared' : 'still editing'}
             </p>
           </div>
         </div>
@@ -456,19 +460,16 @@ export default function WrappedStudio() {
             {tab === 'publish' ? (
               <PublishTab
                 record={record}
-                slugTouched={slugTouched}
                 onField={updateRecord}
-                onSlugTouched={setSlugTouched}
                 passcodePlain={passcodePlain}
                 onPasscodePlain={setPasscodePlain}
                 onClearProtection={() => {
                   setRecord((rec) => ({ ...rec, hasPasscode: false, passcodeHash: null }))
                   setDirty(true)
-                  toast('Protection removed on next save')
+                  toast('Secret password removed on next save')
                 }}
                 onSave={save}
                 saving={saving}
-                repo={repo}
               />
             ) : null}
           </div>

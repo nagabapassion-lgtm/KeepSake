@@ -38,20 +38,24 @@ export default function LetterView({
             <p className="mt-4 text-center text-sm text-[var(--wv-muted)]">No letter written yet.</p>
           )}
 
-          {payload.photos.closing ? (
-            <figure className="mt-8">
-              <img
-                src={payload.photos.closing.url}
-                alt={payload.photos.closing.caption ?? ''}
-                className="aspect-square w-full rounded-2xl border border-[var(--wv-line)] object-cover"
-              />
-              {payload.photos.closing.caption ? (
-                <figcaption className="mt-2 text-center text-[10px] font-medium uppercase tracking-[0.22em] text-[var(--wv-muted)]">
-                  {payload.photos.closing.caption}
-                </figcaption>
-              ) : null}
-            </figure>
-          ) : null}
+          {(() => {
+            const letterPhoto = payload.photos.closing ?? payload.photos.friend
+            if (!letterPhoto) return null
+            return (
+              <figure className="mt-8">
+                <img
+                  src={letterPhoto.url}
+                  alt={letterPhoto.caption ?? ''}
+                  className="aspect-square w-full rounded-2xl border border-[var(--wv-line)] object-cover"
+                />
+                {letterPhoto.caption ? (
+                  <figcaption className="mt-2 text-center text-[10px] font-medium uppercase tracking-[0.22em] text-[var(--wv-muted)]">
+                    {letterPhoto.caption}
+                  </figcaption>
+                ) : null}
+              </figure>
+            )
+          })()}
 
           {payload.song?.url ? (
             <a

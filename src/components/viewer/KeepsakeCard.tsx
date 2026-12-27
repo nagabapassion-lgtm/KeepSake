@@ -145,11 +145,11 @@ export default function KeepsakeCard({ payload, theme }: { payload: WrappedPaylo
           className="flex h-12 items-center justify-center gap-2 rounded-full bg-[var(--wv-accent)] text-sm font-semibold text-[var(--wv-on-accent)] disabled:opacity-50"
         >
           <Download className="h-4 w-4" />
-          {busy ? 'rendering…' : 'Save as PNG'}
+          {busy ? 'saving…' : 'Save as a picture'}
         </button>
-        {error ? <p className="text-center text-[10px] font-medium text-red-400">Export failed — try a different photo.</p> : null}
+        {error ? <p className="text-center text-[10px] font-medium text-red-400">Could not save — try a different photo.</p> : null}
         <p className="text-center text-[9px] font-medium text-[var(--wv-ink-soft)]">
-          export happens in your browser · nothing is uploaded
+          saves right from your browser · nothing is uploaded
         </p>
       </div>
     </div>

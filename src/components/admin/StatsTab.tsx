@@ -20,10 +20,10 @@ export default function StatsTab({ payload, update }: Props) {
 
   return (
     <div className="space-y-6">
-      {/* nicknames + theme */}
+      {/* names + theme */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <label className="block">
-          <span className="text-[10px] font-medium uppercase tracking-[0.15em] text-slate-400">your display name</span>
+          <span className="text-[10px] font-medium uppercase tracking-[0.15em] text-slate-400">your name</span>
           <input
             value={payload.meNickname}
             onChange={(e) => update({ meNickname: e.target.value })}
@@ -32,10 +32,10 @@ export default function StatsTab({ payload, update }: Props) {
           />
         </label>
         <label className="block">
-          <span className="text-[10px] font-medium uppercase tracking-[0.15em] text-slate-400">friend nickname</span>
+          <span className="text-[10px] font-medium uppercase tracking-[0.15em] text-slate-400">their name</span>
           <input
-            value={payload.friendNickname}
-            onChange={(e) => update({ friendNickname: e.target.value })}
+            value={payload.friendName || payload.friendNickname}
+            onChange={(e) => update({ friendName: e.target.value, friendNickname: e.target.value })}
             placeholder="Maya"
             className="wv-input mt-1 h-10 w-full px-3 text-sm"
           />

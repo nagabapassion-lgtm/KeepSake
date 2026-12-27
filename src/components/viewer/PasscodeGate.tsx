@@ -78,7 +78,7 @@ export default function PasscodeGate({ heroUrl, heroCaption, friendName, teaser,
           {passcode ? (
             <div className={'mt-7 w-full ' + (error ? 'wv-shake' : '')}>
               <p className="mb-2 text-center text-[13px] text-[var(--wv-muted)]">
-                enter the passcode they shared with you
+                enter the secret password they shared with you
               </p>
               <div className="wv-surface flex items-center gap-2 rounded-full px-4 py-3">
                 <LockKeyhole className="h-4 w-4 flex-none text-[var(--wv-accent)]" strokeWidth={2} />
@@ -90,8 +90,8 @@ export default function PasscodeGate({ heroUrl, heroCaption, friendName, teaser,
                   autoCorrect="off"
                   spellCheck={false}
                   value={code}
-                  placeholder="passcode"
-                  aria-label="Passcode"
+                  placeholder="secret password"
+                  aria-label="Secret password"
                   onChange={(e) => setCode(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && submit()}
                   className="w-full bg-transparent text-center font-mono text-sm tracking-[0.3em] text-[var(--wv-fg)] outline-none placeholder:tracking-[0.2em] placeholder:text-[var(--wv-muted)]"

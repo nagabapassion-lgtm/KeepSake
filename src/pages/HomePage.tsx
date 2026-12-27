@@ -41,14 +41,14 @@ const STEPS = [
   {
     number: '05',
     title: 'Photos',
-    description: 'Add a cover photo and a closing photo to frame the gift.',
+    description: 'Add a photo of you both and a photo of your friend.',
     surface: 'bg-[#fdf0f3]/95 border-[#f4d4dd]',
     accent: 'text-[#9f1239]',
   },
   {
     number: '06',
-    title: 'Letter & publish',
-    description: 'Write your note, add an optional song or passcode, and publish to get a shareable link.',
+    title: 'Letter & share',
+    description: 'Write your note, add an optional song or secret password, and get a link to share.',
     surface: 'bg-[#eaf6f7]/95 border-[#c7e5e8]',
     accent: 'text-[#0f766e]',
   },
