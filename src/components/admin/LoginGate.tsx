@@ -14,18 +14,41 @@ import {
 import { useRepo } from '../../lib/repository'
 
 /**
- * The studio door. One card, two tabs:
- *  - Sign in (existing owners)
- *  - Create account (each account becomes its own isolated owner via RLS;
- *    there is no shared data between accounts)
+ * The studio door. The primary path is one tap with Google — no password to
+ * invent, no confirmation email to wait for. The classic email + password form
+ * stays below a divider for people who prefer it.
  *
- * An optional invite code (VITE_SIGNUP_CODE) turns public sign-up into a soft
- * gate: it ships in the JS bundle, so it keeps casual strangers out but is not
- * a security boundary — for hard control, turn off open sign-ups in the
- * Supabase dashboard and invite users there instead (see GO-LIVE-CHECKLIST.md).
+ * Google sign-in needs the provider enabled in the Supabase dashboard (see
+ * GO-LIVE-CHECKLIST.md "Google sign-in"); until then the button explains that
+ * in one sentence. The optional invite code (VITE_SIGNUP_CODE) gates only the
+ * email sign-up path — Google accounts arrive provider-verified.
  */
 
 const SIGNUP_CODE = import.meta.env.VITE_SIGNUP_CODE?.trim() ?? ''
+
+/** The Google "G", drawn inline so it ships with the app. */
+function GoogleGlyph() {
+  return (
+    <svg viewBox="0 0 18 18" aria-hidden="true" className="h-[18px] w-[18px] flex-none">
+      <path
+        fill="#4285F4"
+        d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.9c1.7-1.57 2.7-3.88 2.7-6.62"
+      />
+      <path
+        fill="#34A853"
+        d="M9 18c2.43 0 4.47-.8 5.94-2.18l-2.9-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.33-1.58-5.04-3.7H.96v2.34A9 9 0 0 0 9 18"
+      />
+      <path
+        fill="#FBBC05"
+        d="M3.96 10.72a5.4 5.4 0 0 1 0-3.44V5H.96a9 9 0 0 0 0 8z"
+      />
+      <path
+        fill="#EA4335"
+        d="M9 3.58c1.32 0 2.5.46 3.43 1.35l2.56-2.55C13.46.9 11.43 0 9 0A9 9 0 0 0 .96 5l3 2.34c.7-2.12 2.7-3.76 5.04-3.76"
+      />
+    </svg>
+  )
+}
 
 /** Map raw Supabase/GoTrue errors to plain sentences people can act on. */
 function friendlyAuthError(e: unknown): string {
@@ -51,6 +74,16 @@ function friendlyAuthError(e: unknown): string {
   return raw
 }
 
+/** OAuth errors name the provider and the fix. */
+function friendlyOAuthError(e: unknown): string {
+  const raw = e instanceof Error ? e.message : String(e)
+  const m = raw.toLowerCase()
+  if (m.includes('failed to fetch') || m.includes('network')) {
+    return 'Could not reach the backend — check your connection.'
+  }
+  return 'Google sign-in is not enabled on the backend yet — the owner can turn it on in the Supabase dashboard (one-time setup, see GO-LIVE-CHECKLIST.md).'
+}
+
 export default function LoginGate() {
   const { repo, setSession } = useRepo()
   const [mode, setMode] = useState<'signin' | 'signup' | 'pending'>('signin')
@@ -62,6 +95,7 @@ export default function LoginGate() {
   const [showConfirm, setShowConfirm] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [oauthBusy, setOauthBusy] = useState(false)
   const [resetSent, setResetSent] = useState(false)
 
   function switchTab(next: 'signin' | 'signup') {
@@ -126,6 +160,21 @@ export default function LoginGate() {
       setError(friendlyAuthError(err))
     } finally {
       setBusy(false)
+    }
+  }
+
+  /** Primary path: one tap, no password, no confirmation email. */
+  async function googleSignIn() {
+    if (busy || oauthBusy) return
+    setError('')
+    setOauthBusy(true)
+    try {
+      await repo.signInWithProvider('google')
+      // success navigates away to Google and never resolves back here
+    } catch (err) {
+      setError(friendlyOAuthError(err))
+    } finally {
+      setOauthBusy(false)
     }
   }
 
@@ -213,6 +262,24 @@ export default function LoginGate() {
             <p className="mt-1 text-sm text-slate-500">
               {signup ? 'Create your private studio account.' : 'Sign in to continue to your studio.'}
             </p>
+          </div>
+
+          {/* primary: one tap with Google */}
+          <button
+            type="button"
+            onClick={googleSignIn}
+            disabled={busy || oauthBusy}
+            className="mt-6 flex h-11 w-full items-center justify-center gap-3 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.06)] transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {oauthBusy ? <LoaderCircle className="h-[18px] w-[18px] animate-spin" /> : <GoogleGlyph />}
+            {oauthBusy ? 'Connecting to Google…' : 'Continue with Google'}
+          </button>
+
+          {/* divider between the one-tap path and the classic email form */}
+          <div className="mt-5 flex items-center gap-3" aria-hidden="true">
+            <span className="h-px flex-1 bg-slate-200" />
+            <span className="text-[11px] font-medium uppercase tracking-[0.12em] text-slate-400">or use your email</span>
+            <span className="h-px flex-1 bg-slate-200" />
           </div>
 
           {/* 2-tab switcher */}
@@ -399,7 +466,10 @@ export default function LoginGate() {
         </div>
 
         <p className="mt-5 text-center text-[11px] font-medium tracking-[0.08em] text-slate-400">
-          KeepSake · Private by link
+          KeepSake · Private by link ·{' '}
+          <Link to="/privacy" className="text-slate-400 no-underline transition-colors hover:text-slate-600">
+            Privacy
+          </Link>
         </p>
       </div>
     </div>

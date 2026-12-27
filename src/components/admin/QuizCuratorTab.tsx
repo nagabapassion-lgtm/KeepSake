@@ -56,7 +56,7 @@ export default function QuizCuratorTab({ payload, update, parsed, meName, friend
       <div className="flex flex-col rounded-xl border border-neutral-200 bg-white">
         <div className="border-b border-neutral-100 p-3">
           <p className="mb-2 text-[10px] font-medium uppercase tracking-[0.15em] text-neutral-400">
-            candidates {parsed ? `(${pool.length})` : '— import a chat to surface these'}
+            quote ideas {parsed ? `(${pool.length})` : '— import a chat to see suggestions'}
           </p>
           <div className="flex gap-2">
             <div className="relative flex-1">
@@ -134,7 +134,7 @@ export default function QuizCuratorTab({ payload, update, parsed, meName, friend
             onClick={() => setManualOpen((v) => !v)}
             className="flex h-8 items-center gap-1.5 rounded-full border border-neutral-200 px-3 text-[11px] font-medium text-neutral-600"
           >
-            <UserPlus className="h-3.5 w-3.5" /> manual
+            <UserPlus className="h-3.5 w-3.5" /> write your own
           </button>
         </div>
 
@@ -144,7 +144,7 @@ export default function QuizCuratorTab({ payload, update, parsed, meName, friend
 
         <div className="wv-scroll max-h-[420px] overflow-y-auto p-3">
           {quiz.length === 0 ? (
-            <p className="py-8 text-center text-xs text-neutral-300">nothing picked yet — tap candidates on the left</p>
+            <p className="py-8 text-center text-xs text-neutral-300">nothing picked yet — tap quote ideas on the left</p>
           ) : (
             <ul className="space-y-3">
               {quiz.map((q, i) => (
@@ -188,7 +188,7 @@ export default function QuizCuratorTab({ payload, update, parsed, meName, friend
                   <input
                     value={q.note ?? ''}
                     onChange={(e) => updateItem(q.id, { note: e.target.value })}
-                    placeholder="reveal note (optional) — shown after they guess"
+                    placeholder="note shown after they guess (optional)"
                     className="mt-2 h-9 w-full rounded-lg border border-neutral-200 px-3 text-xs italic"
                   />
                 </li>
@@ -239,7 +239,7 @@ function ManualAdd({ onAdd, onDone }: { onAdd: (item: QuizItem) => void; onDone:
           add
         </button>
       </div>
-      <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="reveal note (optional)" className="h-9 w-full rounded-lg border border-neutral-200 px-3 text-xs italic" />
+      <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="note shown after they guess (optional)" className="h-9 w-full rounded-lg border border-neutral-200 px-3 text-xs italic" />
     </div>
   )
 }

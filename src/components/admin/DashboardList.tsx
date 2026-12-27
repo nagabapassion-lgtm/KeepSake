@@ -87,7 +87,7 @@ export default function DashboardList() {
     try {
       await repo.save({ ...rec, status: rec.status === 'published' ? 'draft' : 'published' })
       await reload()
-      toast(rec.status === 'published' ? 'Moved to drafts' : 'Published')
+      toast(rec.status === 'published' ? 'Turned off link' : 'Ready to share')
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Save failed', 'err')
     }
@@ -152,7 +152,7 @@ export default function DashboardList() {
           <p className="mt-0.5 text-sm text-slate-500">
             {records.length === 0
               ? 'Create a private gift from a chat export.'
-              : `${records.length} ${records.length === 1 ? 'gift' : 'gifts'} · ${publishedCount} published`}
+              : `${records.length} ${records.length === 1 ? 'gift' : 'gifts'} · ${publishedCount} shared`}
           </p>
         </div>
         <Link
@@ -224,7 +224,7 @@ export default function DashboardList() {
                         (isPublished ? 'text-emerald-600' : 'text-slate-400')
                       }
                     >
-                      {isPublished ? 'Published' : 'Draft'}
+                      {isPublished ? 'Shared' : 'Still editing'}
                     </span>
                   </div>
 
@@ -315,12 +315,12 @@ export default function DashboardList() {
                             {isPublished ? (
                               <>
                                 <EyeOff className="h-4 w-4 text-slate-400" />
-                                Move to drafts
+                                Turn off link
                               </>
                             ) : (
                               <>
                                 <Globe className="h-4 w-4 text-emerald-600" />
-                                Publish link
+                                Turn on link
                               </>
                             )}
                           </button>
@@ -336,10 +336,10 @@ export default function DashboardList() {
                             <Download className="mt-0.5 h-4 w-4 flex-none text-slate-400" />
                             <span>
                               <span className="block text-xs font-medium text-slate-700">
-                                Download backup
+                                Save a copy
                               </span>
                               <span className="block text-[11px] text-slate-400">
-                                Save a personal copy (.json)
+                                Download a backup file
                               </span>
                             </span>
                           </button>

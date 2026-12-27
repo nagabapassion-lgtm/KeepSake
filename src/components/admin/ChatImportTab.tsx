@@ -2,9 +2,9 @@ import { useRef, useState } from 'react'
 import { CheckCircle2, FileText, LoaderCircle, Upload } from 'lucide-react'
 import { parseWhatsAppChat, type ParseOptions } from '../../lib/chatParser'
 import { setChatSource } from '../../lib/chatSession'
-import { describeCleanup, extractChatFromZip } from '../../lib/zipChat'
+import { extractChatFromZip } from '../../lib/zipChat'
 import type { ParsedChatResult } from '../../types/wrapped'
-import { fmtDate, fmtDateRange, fmtDuration, fmtNumber } from '../../lib/utils'
+import { fmtDateRange, fmtNumber } from '../../lib/utils'
 
 export interface AppliedParse {
   parsed: ParsedChatResult
@@ -23,14 +23,78 @@ export default function ChatImportTab({ recordId, onApplied, hasStats }: Props) 
   const [rawText, setRawText] = useState<string | null>(null)
   const [fileName, setFileName] = useState('')
   const [year, setYear] = useState<number | 'all'>(2026)
+  const [years, setYears] = useState<number[]>([])
   const [parsed, setParsed] = useState<ParsedChatResult | null>(null)
   const [meName, setMeName] = useState('')
   const [friendName, setFriendName] = useState('')
   const [busy, setBusy] = useState(false)
   const [dragging, setDragging] = useState(false)
   const [error, setError] = useState('')
-  const [zipNote, setZipNote] = useState('')
   const fileRef = useRef<HTMLInputElement>(null)
+
+  // the senders of the parsed year, biggest first — the "who are you" choices
+  const senders = parsed ? parsed.topSenders : []
+
+  /** Parse for one year and update the summary; returns null on failure. */
+  function parseFor(text: string, y: number | 'all') {
+    const options: ParseOptions = { dateFormat: 'auto', year: y }
+    try {
+      const result = parseWhatsAppChat(text, options)
+      if (result.totalMessages === 0) {
+        setError('No messages found — is this a WhatsApp text export?')
+        return null
+      }
+      return result
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Parse failed')
+      return null
+    }
+  }
+
+  /** Parse for the currently selected year (keeps the who-answer when possible). */
+  function reparse(text: string, y: number | 'all') {
+    const result = parseFor(text, y)
+    setParsed(result)
+    if (!result) return
+    // keep the who-are-you answer if both people are still in this year
+    setMeName((prev) => (result.topSenders.includes(prev) ? prev : ''))
+    setFriendName((prev) => (result.topSenders.includes(prev) ? prev : ''))
+    setChatSource(recordId, text)
+  }
+
+  /** Upload finished parsing itself — no buttons to press. */
+  function autoParse(text: string) {
+    setBusy(true)
+    setError('')
+    try {
+      // first pass over all time to learn which years the chat covers
+      const whole = parseFor(text, 'all')
+      if (!whole) {
+        setParsed(null)
+        return
+      }
+      const start = whole.dateRangeStart ? new Date(whole.dateRangeStart).getFullYear() : 2026
+      const end = whole.dateRangeEnd ? new Date(whole.dateRangeEnd).getFullYear() : start
+      const found: number[] = []
+      for (let y = start; y <= end; y++) found.push(y)
+      const discovered = found.length > 0 ? found : [2026]
+      // prefer the current year, else the newest year the chat actually covers
+      const best = discovered.includes(2026) ? 2026 : discovered[discovered.length - 1]
+      setYears(discovered)
+      setYear(best)
+      if (best === discovered[0] && discovered.length === 1) {
+        setParsed(whole)
+      } else {
+        const result = parseFor(text, best)
+        setParsed(result)
+      }
+      setMeName('')
+      setFriendName('')
+      setChatSource(recordId, text)
+    } finally {
+      setBusy(false)
+    }
+  }
 
   function loadText(text: string, name: string) {
     setRawText(text)
@@ -38,11 +102,11 @@ export default function ChatImportTab({ recordId, onApplied, hasStats }: Props) 
     setParsed(null)
     setError('')
     setChatSource(recordId, text)
+    void autoParse(text)
   }
 
   async function readFile(file: File) {
     setError('')
-    setZipNote('')
     const isZip =
       /\.zip$/i.test(file.name) || file.type === 'application/zip' || file.type === 'application/x-zip-compressed'
     const isTxt = /\.txt$/i.test(file.name) || file.type === 'text/plain'
@@ -52,7 +116,6 @@ export default function ChatImportTab({ recordId, onApplied, hasStats }: Props) 
       try {
         const chat = await extractChatFromZip(file)
         loadText(chat.text, chat.keptName)
-        setZipNote(describeCleanup(file.name, chat))
       } catch (e) {
         setError(e instanceof Error ? e.message : 'Could not read that zip')
       }
@@ -70,27 +133,13 @@ export default function ChatImportTab({ recordId, onApplied, hasStats }: Props) 
     }
   }
 
-  function runParse(text: string | null = rawText) {
-    if (!text) return
-    setBusy(true)
-    setError('')
-    try {
-      const options: ParseOptions = { dateFormat: 'auto', year }
-      const result = parseWhatsAppChat(text, options)
-      if (result.totalMessages === 0) {
-        setError('No messages found — is this a WhatsApp text export?')
-        setBusy(false)
-        return
-      }
-      setParsed(result)
-      const [a, b] = result.topSenders
-      setMeName(a ?? '')
-      setFriendName(b ?? '')
-      setChatSource(recordId, text)
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Parse failed')
-    } finally {
-      setBusy(false)
+  /** The one question: pick yourself — the other person becomes the friend. */
+  function chooseMe(sender: string) {
+    setMeName(sender)
+    if (senders.length === 2) {
+      setFriendName(senders.find((s) => s !== sender) ?? '')
+    } else {
+      setFriendName('')
     }
   }
 
@@ -99,12 +148,11 @@ export default function ChatImportTab({ recordId, onApplied, hasStats }: Props) 
     onApplied({ parsed, meName, friendName, year })
   }
 
+  // choose the default year select options: the years the chat covers + all time
+  const yearOptions: Array<number | 'all'> = [...years, 'all']
+
   return (
     <div className="space-y-5">
-      <p className="rounded-xl border border-slate-200 bg-white/70 px-4 py-3 text-[11px] font-medium text-slate-500">
-        Parsed and cleaned in your browser — the chat never leaves this tab. Zips are unpacked here too.
-      </p>
-
       {/* dropzone */}
       <div
         onDragOver={(e) => {
@@ -124,8 +172,7 @@ export default function ChatImportTab({ recordId, onApplied, hasStats }: Props) 
           <>
             <FileText className="h-6 w-6 text-slate-400" />
             <p className="text-sm font-medium text-slate-700">{fileName}</p>
-            <p className="font-mono text-[10px] text-slate-400">{fmtNumber(rawText.length)} chars · in memory, ready to parse</p>
-            {zipNote ? <p className="mt-1 font-mono text-[10px] leading-relaxed text-emerald-600">{zipNote}</p> : null}
+            {busy ? <p className="font-mono text-[10px] text-slate-400">parsing…</p> : null}
             <button onClick={() => fileRef.current?.click()} className="mt-2 text-[11px] font-medium text-slate-500 underline">
               choose a different file
             </button>
@@ -149,104 +196,99 @@ export default function ChatImportTab({ recordId, onApplied, hasStats }: Props) 
         />
       </div>
 
-      {/* year filter (date order is auto-detected) */}
-      <div>
-        <label className="block">
-          <span className="text-[10px] font-medium uppercase tracking-[0.15em] text-slate-400">year</span>
-          <select
-            value={String(year)}
-            onChange={(e) => setYear(e.target.value === 'all' ? 'all' : Number(e.target.value))}
-            className="wv-input mt-1 h-10 w-full px-3 text-sm text-slate-800"
-          >
-            <option value="2026">2026</option>
-            <option value="2025">2025</option>
-            <option value="all">All time</option>
-          </select>
-        </label>
-      </div>
-
-      <button
-        onClick={() => runParse()}
-        disabled={!rawText || busy}
-        className="wv-btn-primary flex h-11 w-full items-center justify-center gap-2 rounded-full text-sm font-semibold disabled:opacity-40"
-      >
-        {busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : null}
-        {busy ? 'parsing…' : 'Parse chat'}
-      </button>
-
       {error ? <p className="text-center text-xs text-red-600">{error}</p> : null}
 
-      {/* parse summary */}
+      {/* parse summary + the one question */}
       {parsed ? (
         <div className="wv-fade-up wv-glass space-y-4 rounded-2xl p-5">
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+            {busy ? <LoaderCircle className="h-4 w-4 animate-spin text-slate-400" /> : <CheckCircle2 className="h-4 w-4 text-emerald-500" />}
             <p className="text-sm font-semibold text-slate-800">
               {fmtNumber(parsed.totalMessages)} messages · {fmtDateRange(parsed.dateRangeStart, parsed.dateRangeEnd)}
             </p>
           </div>
-          <p className="font-mono text-[10px] text-slate-400">
-            detected {parsed.detectedFormat === 'dmY' ? 'DD/MM/YYYY' : 'MM/DD/YYYY'} · {fmtNumber(parsed.mediaCount)} media ·
-            streak {parsed.longestStreakDays}d · {parsed.lateNightPercent}% late-night · {parsed.candidateQuotes.length} quote candidates
-          </p>
-          <p className="truncate text-xs italic text-slate-400">
-            first: &ldquo;{parsed.firstMessageSnippet}&rdquo;
-          </p>
 
-          {/* me/friend designation */}
+          {/* year — re-parses the moment it changes */}
+          <label className="block">
+            <span className="text-[10px] font-medium uppercase tracking-[0.15em] text-slate-400">year</span>
+            <select
+              value={String(year)}
+              disabled={busy}
+              onChange={(e) => {
+                const y = e.target.value === 'all' ? 'all' : Number(e.target.value)
+                setYear(y)
+                if (rawText) {
+                  setBusy(true)
+                  reparse(rawText, y)
+                  setBusy(false)
+                }
+              }}
+              className="wv-input mt-1 h-10 w-full px-3 text-sm text-slate-800"
+            >
+              {yearOptions.map((o) => (
+                <option key={String(o)} value={String(o)}>
+                  {o === 'all' ? 'All time' : String(o)}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          {/* the one question */}
           <div>
-            <p className="text-[10px] font-medium uppercase tracking-[0.15em] text-slate-400">who is who</p>
-            <div className="mt-2 grid grid-cols-2 gap-3">
+            <label className="block">
+              <span className="text-[10px] font-medium uppercase tracking-[0.15em] text-slate-400">who are you?</span>
               <select
                 value={meName}
-                onChange={(e) => setMeName(e.target.value)}
-                className="wv-input h-10 w-full px-3 text-sm text-slate-800"
+                disabled={busy}
+                onChange={(e) => chooseMe(e.target.value)}
+                className="wv-input mt-1 h-10 w-full px-3 text-sm text-slate-800"
               >
-                {Object.keys(parsed.messagesBySender).map((s) => (
+                <option value="" disabled>
+                  Select yourself…
+                </option>
+                {senders.map((s) => (
                   <option key={s} value={s}>
-                    Me — {s}
+                    {s}
                   </option>
                 ))}
               </select>
-              <select
-                value={friendName}
-                onChange={(e) => setFriendName(e.target.value)}
-                className="wv-input h-10 w-full px-3 text-sm text-slate-800"
-              >
-                {Object.keys(parsed.messagesBySender).map((s) => (
-                  <option key={s} value={s}>
-                    Friend — {s}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="mt-2 flex flex-wrap justify-between gap-2 font-mono text-[10px] text-slate-400">
-              <span>
-                {meName}: {parsed.messagesBySender[meName]?.count ?? 0} msgs ·{' '}
-                {parsed.medianReplyMinutesBySender[meName] != null ? fmtDuration(parsed.medianReplyMinutesBySender[meName]) : '—'} reply
-              </span>
-              <span>
-                {friendName}: {parsed.messagesBySender[friendName]?.count ?? 0} msgs ·{' '}
-                {parsed.medianReplyMinutesBySender[friendName] != null ? fmtDuration(parsed.medianReplyMinutesBySender[friendName]) : '—'} reply
-              </span>
-            </div>
+            </label>
+            <p className="mt-1 text-xs text-slate-500">Pick yourself in this chat — the other person becomes your friend.</p>
           </div>
 
-          <div className="rounded-lg bg-slate-50 p-3 font-mono text-[10px] leading-relaxed text-slate-500">
-            busiest day {parsed.busiestDay ? `${fmtDate(parsed.busiestDay.date, 'short')} (${parsed.busiestDay.count})` : '—'} ·
-            streak {fmtDateRange(parsed.longestStreakStart, parsed.longestStreakEnd)} ·
-            top emojis {parsed.topEmojis.map((e) => e.emoji).join(' ')}
-          </div>
+          {/* only for group exports with 3+ people: who is the wrapped for */}
+          {meName && senders.length > 2 ? (
+            <label className="block">
+              <span className="text-[10px] font-medium uppercase tracking-[0.15em] text-slate-400">and the wrapped is for…?</span>
+              <select
+                value={friendName}
+                disabled={busy}
+                onChange={(e) => setFriendName(e.target.value)}
+                className="wv-input mt-1 h-10 w-full px-3 text-sm text-slate-800"
+              >
+                <option value="" disabled>
+                  Select your friend…
+                </option>
+                {senders
+                  .filter((s) => s !== meName)
+                  .map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+              </select>
+            </label>
+          ) : null}
 
           {hasStats ? (
             <p className="rounded-lg bg-amber-50 px-3 py-2 text-[11px] text-amber-700">
-              Applying new stats resets the quiz list (quotes may belong to another chat).
+              Applying new stats resets the quiz list.
             </p>
           ) : null}
 
           <button
             onClick={apply}
-            disabled={!meName || !friendName || meName === friendName}
+            disabled={!meName || !friendName || meName === friendName || busy}
             className="wv-btn-primary flex h-11 w-full items-center justify-center gap-2 rounded-full text-sm font-semibold disabled:opacity-40"
           >
             Use these stats →

@@ -41,14 +41,14 @@ const STEPS = [
   {
     number: '05',
     title: 'Photos',
-    description: 'Add a cover photo and a closing photo to frame the gift.',
+    description: 'Add a photo of you both and a photo of your friend.',
     surface: 'bg-[#fdf0f3]/95 border-[#f4d4dd]',
     accent: 'text-[#9f1239]',
   },
   {
     number: '06',
-    title: 'Letter & publish',
-    description: 'Write your note, add an optional song or passcode, and publish to get a shareable link.',
+    title: 'Letter & share',
+    description: 'Write your note, add an optional song or secret password, and get a link to share.',
     surface: 'bg-[#eaf6f7]/95 border-[#c7e5e8]',
     accent: 'text-[#0f766e]',
   },
@@ -217,7 +217,13 @@ export default function HomePage() {
 
         <footer className="border-t border-white/15 py-6 text-center">
           <p className="text-[11px] font-medium tracking-[0.08em] text-white/75 drop-shadow-[0_1px_6px_rgba(0,0,0,0.35)]">
-            KeepSake · Private by link
+            KeepSake · Private by link ·{' '}
+            <Link
+              to="/privacy"
+              className="text-white/75 no-underline transition-colors hover:text-white"
+            >
+              Privacy
+            </Link>
           </p>
         </footer>
       </div>

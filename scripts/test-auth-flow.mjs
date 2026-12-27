@@ -88,6 +88,32 @@ try {
   check('refresh grant returns a new session', rf.status === 200 && typeof rf.body?.access_token === 'string')
   check('refresh token is rotated', rf.body?.refresh_token !== su.body.refresh_token)
 
+  // --- OAuth (Google): authorize → provider consent → redirect with tokens ---
+  const az = await fetch(`${BASE}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent('http://localhost:3000/admin')}`)
+  const azHtml = await az.text()
+  check('authorize renders the Google consent page', az.status === 200 && azHtml.includes('Sign in with Google'))
+  const badAz = await fetch(`${BASE}/auth/v1/authorize?provider=github`)
+  check('authorize rejects unlisted providers', badAz.status === 400)
+  const redirectTarget = `${BASE}/auth/v1/authorize/continue?provider=google&email=nagabapassion%40gmail.com&redirect_to=${encodeURIComponent('http://localhost:3000/admin')}`
+  const consent = await fetch(redirectTarget, { redirect: 'manual' })
+  const location = consent.headers.get('location') ?? ''
+  check('consent redirects back to the app', consent.status === 302 && location.startsWith('http://localhost:3000/admin#'))
+  const accessToken = (location.match(/access_token=([^&]+)/) ?? [])[1]
+  check('redirect carries an access_token', typeof accessToken === 'string' && accessToken.length > 0)
+  const oauthUser = await hit('/auth/v1/user', { headers: { Authorization: `Bearer ${accessToken}` } })
+  check('OAuth token resolves the site admin', oauthUser.status === 200 && oauthUser.body?.email === 'nagabapassion@gmail.com')
+  check('OAuth user carries the provider', oauthUser.body?.app_metadata?.provider === 'google')
+  // --- OAuth (Apple): a brand-new account, created on first sign-in -----------
+  const appleConsent = await fetch(
+    `${BASE}/auth/v1/authorize/continue?provider=apple&email=friend.icloud%40icloud.com&redirect_to=${encodeURIComponent('http://localhost:3000/admin')}`,
+    { redirect: 'manual' },
+  )
+  const appleLocation = appleConsent.headers.get('location') ?? ''
+  const appleToken = (appleLocation.match(/access_token=([^&]+)/) ?? [])[1]
+  check('Apple consent mints a session', appleConsent.status === 302 && typeof appleToken === 'string')
+  const appleUser = await hit('/auth/v1/user', { headers: { Authorization: `Bearer ${appleToken}` } })
+  check('Apple account exists with provider apple', appleUser.status === 200 && appleUser.body?.app_metadata?.provider === 'apple')
+
   // --- logout revokes the presented session -------------------------------------
   const lo = await hit('/auth/v1/logout', { method: 'POST', headers: { Authorization: `Bearer ${rf.body.access_token}` } })
   check('logout -> 204', lo.status === 204)
