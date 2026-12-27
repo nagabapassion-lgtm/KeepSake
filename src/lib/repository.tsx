@@ -16,6 +16,13 @@ export interface Repository {
   // auth
   signIn(email: string, password: string): Promise<Session>
   /**
+   * OAuth first: send the browser to Google sign-in. On success the
+   * provider returns to /admin with tokens in the URL and the session takes
+   * over from there — no password, no confirmation email. Only network or
+   * configuration errors surface here (the redirect itself navigates away).
+   */
+  signInWithProvider(provider: 'google'): Promise<void>
+  /**
    * Create a new owner account. Returns the session when the project signs
    * users in immediately, or null when the Supabase project requires email
    * confirmation (the caller shows the "check your inbox" state).
@@ -107,6 +114,13 @@ export class SupabaseRepository implements Repository {
     if (error) throw error
     if (!data.session) throw new Error('Sign-in completed without a session')
     return data.session
+  }
+  async signInWithProvider(provider: 'google'): Promise<void> {
+    const { error } = await requireSupabase().auth.signInWithOAuth({
+      provider,
+      options: { redirectTo: `${window.location.origin}/admin` },
+    })
+    if (error) throw error
   }
   async signUp(email: string, password: string): Promise<Session | null> {
     const { data, error } = await requireSupabase().auth.signUp({

@@ -217,7 +217,13 @@ export default function HomePage() {
 
         <footer className="border-t border-white/15 py-6 text-center">
           <p className="text-[11px] font-medium tracking-[0.08em] text-white/75 drop-shadow-[0_1px_6px_rgba(0,0,0,0.35)]">
-            KeepSake · Private by link
+            KeepSake · Private by link ·{' '}
+            <Link
+              to="/privacy"
+              className="text-white/75 no-underline transition-colors hover:text-white"
+            >
+              Privacy
+            </Link>
           </p>
         </footer>
       </div>

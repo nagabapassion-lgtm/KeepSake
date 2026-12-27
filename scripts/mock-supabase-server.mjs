@@ -159,6 +159,7 @@ const SITE_ADMINS = new Set(['nagabapassion@gmail.com'])
 users.set('nagabapassion@gmail.com', { id: randomUUID(), email: 'nagabapassion@gmail.com', password: 'spring2026' })
 
 function userObject(user) {
+  const provider = user.provider ?? 'email'
   return {
     id: user.id,
     aud: 'authenticated',
@@ -168,8 +169,8 @@ function userObject(user) {
     phone: '',
     confirmed_at: new Date().toISOString(),
     last_sign_in_at: new Date().toISOString(),
-    app_metadata: { provider: 'email', providers: ['email'] },
-    user_metadata: {},
+    app_metadata: { provider, providers: [provider] },
+    user_metadata: { full_name: user.email.split('@')[0] },
     identities: [],
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
@@ -190,7 +191,6 @@ function sessionFor(user) {
     user: userObject(user),
   }
 }
-
 const server = http.createServer((req, res) => {
   if (req.method === 'OPTIONS') {
     res.writeHead(204, CORS)
@@ -250,6 +250,73 @@ const server = http.createServer((req, res) => {
           return json(res, 200, sessionFor(users.get(email)))
         }
         return json(res, 400, { msg: 'unsupported grant_type' })
+      }
+
+      // GET /auth/v1/authorize — the OAuth door. Emulates Google/Apple's
+      // account chooser: a tiny provider-styled page asking for the email to
+      // continue with. Stand-in for a real provider consent screen.
+      if (req.method === 'GET' && url.pathname === '/auth/v1/authorize') {
+        const provider = url.searchParams.get('provider') ?? ''
+        const redirectTo = url.searchParams.get('redirect_to') ?? 'http://localhost:3000/admin'
+        if (provider !== 'google' && provider !== 'apple') {
+          return json(res, 400, { msg: 'Unsupported provider' })
+        }
+        const brand =
+          provider === 'google'
+            ? { name: 'Google', accent: '#1a73e8', bg: '#ffffff', fg: '#3c4043', border: '#dadce0' }
+            : { name: 'Apple', accent: '#000000', bg: '#000000', fg: '#f5f5f7', border: '#000000' }
+        const apple = provider === 'apple'
+        const html = `<!doctype html>
+<html><head><meta charset="utf-8"><title>Sign in with ${brand.name}</title>
+<style>
+ body{margin:0;font-family:arial,helvetica,sans-serif;background:#f8f9fa;display:flex;min-height:100vh;align-items:center;justify-content:center}
+ .card{width:340px;background:${brand.bg};border:${apple ? 'none' : '1px solid ' + brand.border};border-radius:16px;padding:32px;text-align:center;box-shadow:0 4px 18px rgba(0,0,0,${apple ? '0.25' : '0.08'})}
+ h1{font-size:20px;margin:0 0 6px;color:${apple ? brand.fg : '#202124'}}
+ p{font-size:13px;color:${apple ? '#a1a1a6' : '#5f6368'};margin:0 0 18px}
+ form{display:block}
+ input{width:100%;box-sizing:border-box;height:44px;border-radius:8px;border:1px solid ${brand.border};padding:0 12px;font-size:15px;margin-bottom:14px;background:#fff;color:#000;text-align:center}
+ button{width:100%;height:44px;border:none;border-radius:8px;background:${apple ? '#333' : brand.accent};color:#fff;font-size:15px;font-weight:600;cursor:pointer}
+ .tip{margin-top:14px;font-size:11px;color:${apple ? '#a1a1a6' : '#5f6368'}}
+</style></head><body>
+<div class="card">
+ <h1>${apple ? 'Use your Apple&nbsp;ID to sign in' : 'Sign in with Google'}</h1>
+ <p>to continue to KeepSake</p>
+ <form action="${`http://localhost:${PORT}/auth/v1/authorize/continue`}" method="get">
+  <input name="email" type="email" placeholder="Your ${brand.name} email" required>
+  <input type="hidden" name="provider" value="${provider}">
+  <input type="hidden" name="redirect_to" value="${redirectTo.replace(/"/g, '&quot;')}">
+  <button type="submit">Continue</button>
+ </form>
+ <p class="tip">Mock provider — any email signs in.</p>
+</div>
+</body></html>`
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' })
+        return res.end(html)
+      }
+
+      // GET /auth/v1/authorize/continue — provider answered: find-or-create
+      // the user, mint the session, and bounce back to the app with implicit-
+      // grant hash tokens (what supabase-js's detectSessionInUrl picks up).
+      if (req.method === 'GET' && url.pathname === '/auth/v1/authorize/continue') {
+        const provider = url.searchParams.get('provider') ?? ''
+        const redirectTo = url.searchParams.get('redirect_to') ?? 'http://localhost:3000/admin'
+        const email = (url.searchParams.get('email') ?? '').trim().toLowerCase()
+        if ((provider !== 'google' && provider !== 'apple') || !email.includes('@')) {
+          return json(res, 400, { msg: 'Provider consent needs a provider and an email' })
+        }
+        let user = users.get(email)
+        if (!user) {
+          user = { id: randomUUID(), email, password: null, provider } // OAuth accounts: no password
+        } else {
+          user = { ...user, provider } // first OAuth login links onto the email account
+        }
+        users.set(email, user)
+        const session = sessionFor(user)
+        const target =
+          `${redirectTo}${redirectTo.includes('#') ? '&' : '#'}access_token=${session.access_token}` +
+          `&refresh_token=${session.refresh_token}&expires_in=3600&token_type=bearer`
+        res.writeHead(302, { Location: target, 'Cache-Control': 'no-store' })
+        return res.end()
       }
 
       // GET /auth/v1/user — resolve the bearer token
