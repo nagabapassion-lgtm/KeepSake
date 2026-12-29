@@ -43,6 +43,12 @@ before finishing its turn. Keep entries short, factual, and newest-first.
 
 ---
 
+## 2026-12-29 · cline · absolute OpenGraph & Twitter Card meta tags for WhatsApp previews
+- `index.html`: updated `og:image` and `twitter:image` from relative `/og-image.png` to `https://my-keepsake.pages.dev/og-image.png`, and added `<meta property="og:url" content="https://my-keepsake.pages.dev/" />` alongside the existing `twitter:card` (`summary_large_image`), `twitter:title`, and `twitter:description` tags.
+- `middleware.ts`: updated `og:image`, `twitter:image`, and `og:url` rewrites to replace pre-existing absolute tag values cleanly instead of matching only `/og-image.png` or duplicating `og:url`.
+- `scripts/test_middleware.mjs`: used `pathToFileURL` when importing `middleware.ts` so the suite runs on Windows as well as POSIX.
+- Verified `public/og-image.png` exists at 55,084 bytes (~53.8 KB, well under WhatsApp's 300 KB limit). `tsc -b`, `vite build`, `test:parser`, and `test:middleware` (13/13) all pass.
+
 ## 2026-12-27 · session-agent (Z.ai) · go-live URLs baked in — checklist now names the live site
 - **The ask**: "I already deployed… https://my-keepsake.pages.dev/" — live on **Cloudflare Pages**. Checked the live site directly: the deployed build predates both of today's handovers — `/admin` shows the email-only form (no Continue with Google), `/privacy` falls back to home, and the footer has no Privacy link.
 - **`GO-LIVE-CHECKLIST.md`**: §2.3b placeholders replaced with the real values (`my-keepsake.pages.dev`, `wscgmxpsvrbwvelti.supabase.co`); new **Screen 3 — one Supabase setting that must not be skipped** (Auth → URL Configuration: Site URL `https://my-keepsake.pages.dev` + `https://my-keepsake.pages.dev/**` in Redirect URLs — without it Google sign-in completes and then Supabase refuses the hop back: "redirect not allowed") plus the same-Gmail-as-admin note; Part 3 header now carries a live-status banner for Cloudflare Pages (env vars in Settings → Environment variables, SPA fallback verified automatic, `middleware.ts` WhatsApp trick is Vercel-only); 3.2's example link is now the real domain.

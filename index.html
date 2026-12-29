@@ -23,23 +23,25 @@
     <!-- OpenGraph — what WhatsApp, iMessage, Discord, LinkedIn & co. read -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="KeepSake" />
+    <meta property="og:url" content="https://my-keepsake.pages.dev/" />
     <meta property="og:title" content="A wrapped, for you" />
     <meta property="og:description" content="A private little museum of our year — made from your messages. Open for the New Year." />
 
-    <meta property="og:image" content="/og-image.png" />
+    <meta property="og:image" content="https://my-keepsake.pages.dev/og-image.png" />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="KeepSake — a year of messages, wrapped." />
-    <!-- WhatsApp needs ABSOLUTE image URLs. The edge middleware (middleware.ts)
-         rewrites these tags to the live origin on every /w/:slug request — no
-         manual edit after deploy. This static shell is the fallback. -->
+    <!-- WhatsApp needs ABSOLUTE image URLs. Static tags default to the
+         production domain (https://my-keepsake.pages.dev/); Vercel edge
+         middleware (middleware.ts) also rewrites /w/:slug requests to the
+         live origin when deployed on Vercel. -->
 
     <!-- Twitter / X -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="A wrapped, for you" />
     <meta name="twitter:description" content="A private little museum of our year — made from your messages. Open for the New Year." />
-    <meta name="twitter:image" content="/og-image.png" />
+    <meta name="twitter:image" content="https://my-keepsake.pages.dev/og-image.png" />
   </head>
   <body>
     <div id="root"></div>

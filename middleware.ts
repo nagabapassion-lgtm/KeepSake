@@ -65,17 +65,19 @@ export default async function middleware(request: Request): Promise<Response> {
     const origin = url.origin
     const imageUrl = `${origin}/og-image.png`
 
-    // absolutize every og:image / twitter:image reference
+    // absolutize every og:image / twitter:image reference to the live origin
     html = html
-      .split('content="/og-image.png"')
-      .join(`content="${imageUrl}"`)
-      .split('content="/og-image.png" ') // attribute-order variant, defensive
-      .join(`content="${imageUrl}" `)
+      .replace(/<meta property="og:image" content="[^"]*" \/>/, `<meta property="og:image" content="${imageUrl}" />`)
+      .replace(/<meta name="twitter:image" content="[^"]*" \/>/, `<meta name="twitter:image" content="${imageUrl}" />`)
 
     // canonical url + og:url for this wrapped
     const canonical = `${origin}/w/${encodeURIComponent(slug)}`
-    const canonicalTag = `<meta property="og:url" content="${canonical}" />\n<link rel="canonical" href="${canonical}" />`
-    html = html.replace('</title>', `</title>\n    ${canonicalTag}`)
+    if (/<meta property="og:url" content="[^"]*" \/>/.test(html)) {
+      html = html.replace(/<meta property="og:url" content="[^"]*" \/>/, `<meta property="og:url" content="${canonical}" />`)
+    } else {
+      html = html.replace('</title>', `</title>\n    <meta property="og:url" content="${canonical}" />`)
+    }
+    html = html.replace('</title>', `</title>\n    <link rel="canonical" href="${canonical}" />`)
 
     // personalized title: "A wrapped, for <friend>" (falls back to the static one)
     const friendName = await fetchFriendName(origin, slug)

@@ -2,7 +2,7 @@
 // stub global fetch to serve dist/index.html, and check the injected output.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const __dirname = join(fileURLToPath(import.meta.url), '..')
 const root = join(__dirname, '..')
@@ -16,7 +16,7 @@ globalThis.fetch = async (input) => {
   throw new Error('network unreachable')
 }
 
-const mw = await import(join(root, 'middleware.ts'))
+const mw = await import(pathToFileURL(join(root, 'middleware.ts')).href)
 
 // --- case 1: no supabase env (generic title, absolute image) ---------------
 const req = new Request('https://my-app.vercel.app/w/maya-9x2k?utm=x')
